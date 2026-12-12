@@ -13,7 +13,7 @@ from .detector import DetectorEstimate, format_estimates, simulate_detectors
 from .engine import HumanizeResult, humanize
 from .metrics import TextMetrics, measure, verdict
 
-__version__ = "0.5.2"
+__version__ = "0.6.0"
 
 __all__ = [
     "DetectorEstimate",

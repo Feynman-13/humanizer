@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-humanizer"
-version = "0.5.2"
+version = "0.6.0"
 description = "Detection-aware AI text humanizer. Rewrites machine prose into natural human writing, with a writing-replay forger."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -35,7 +35,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
-replay = ["pyautogui>=0.9.54", "websocket-client>=1.7"]
+replay = ["pyautogui>=0.9.54", "pyperclip>=1.8", "websocket-client>=1.7"]
+desktop = ["pyautogui>=0.9.54", "pyperclip>=1.8", "websocket-client>=1.7", "pyinstaller>=6.0"]
 
 [project.urls]
 Homepage = "https://github.com/Feynman-13/humanizer"
@@ -45,6 +46,7 @@ Issues = "https://github.com/Feynman-13/humanizer/issues"
 humanize = "humanizer.cli:main"
 humanizer-replay = "humanizer.replay.cli:main"
 humanizer-replay-gui = "humanizer.replay.gui:main"
+humanizer-studio = "humanizer.app:main"
 
 [tool.setuptools.packages.find]
 include = ["humanizer*"]

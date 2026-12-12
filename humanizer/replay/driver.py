@@ -23,40 +23,14 @@ except ImportError:  # pragma: no cover - depends on host install
 
 
 def focus_window(title_part: str) -> bool:
-    """Raise a window whose title contains *title_part*. Windows only.
+    """Raise a window whose title contains *title_part*.
 
-    Returns True when a matching window was found and raised. On other
-    platforms this is a no-op and the caller relies on manual focus.
+    Windows uses Win32 and macOS uses System Events; both live in
+    :mod:`humanizer.platform` so this driver stays platform-neutral.
     """
-    if not title_part:
-        return False
-    if sys.platform != "win32":
-        return False
-    try:
-        import ctypes
-        from ctypes import wintypes
+    from ..platform import focus_window as platform_focus
 
-        user32 = ctypes.windll.user32
-        matches: list[int] = []
-        proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-
-        def collect(hwnd: int, _: int) -> bool:
-            length = user32.GetWindowTextLengthW(hwnd)
-            if length:
-                buf = ctypes.create_unicode_buffer(length + 1)
-                user32.GetWindowTextW(hwnd, buf, length + 1)
-                if title_part.casefold() in buf.value.casefold():
-                    matches.append(hwnd)
-            return True
-
-        user32.EnumWindows(proc_type(collect), 0)
-        if not matches:
-            return False
-        user32.ShowWindow(matches[0], 9)  # SW_RESTORE
-        user32.SetForegroundWindow(matches[0])
-        return True
-    except Exception:
-        return False
+    return platform_focus(title_part)
 
 
 def _send(stroke_key: str) -> None:
@@ -79,7 +53,9 @@ def _send(stroke_key: str) -> None:
                 "non-ASCII text needs pyperclip; pip install pyautogui"
             ) from exc
         pyperclip.copy(stroke_key)
-        pyautogui.hotkey("ctrl", "v")
+        from ..platform import paste_keys
+
+        pyautogui.hotkey(*paste_keys())
 
 
 class ObsHook:

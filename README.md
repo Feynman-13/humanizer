@@ -69,6 +69,18 @@ python -m pip install -e '.[dev]'
 python -m unittest discover -s tests -v
 ```
 
+## Desktop app
+
+Prebuilt Windows and macOS packages are attached to `desktop-v*` releases. See
+[`docs/desktop.md`](docs/desktop.md) for download, first-run permissions and
+build-from-source steps. From a checkout:
+
+```bash
+python -m pip install -e '.[desktop]'
+humanizer-studio             # tabs: Humanize + Replay Studio
+humanizer-studio --text essay.txt --tab replay
+```
+
 ## CLI
 
 ```bash
@@ -304,7 +316,7 @@ examples/         sample input and recorded before/after output
 
 ```bash
 python -m unittest discover -s tests -v
-# 61 tests, ~0.4 s, no network, no API key
+# 65 tests, ~0.4 s, no network, no API key
 ```
 
 ## License

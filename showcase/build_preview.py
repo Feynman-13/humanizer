@@ -44,9 +44,25 @@ KIND_LABEL = {
 
 
 def load_font(name: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    path = Path("C:/Windows/Fonts") / name
-    if path.exists():
-        return ImageFont.truetype(str(path), size)
+    aliases = {
+        "arial.ttf": "DejaVuSans.ttf",
+        "arialbd.ttf": "DejaVuSans-Bold.ttf",
+    }
+    names = [name, aliases.get(name, name)]
+    candidates = [
+        root / candidate
+        for root in (
+            Path("C:/Windows/Fonts"),
+            Path("/Library/Fonts"),
+            Path("/System/Library/Fonts"),
+            Path("/usr/share/fonts/truetype/msttcorefonts"),
+            Path("/usr/share/fonts/truetype/dejavu"),
+        )
+        for candidate in names
+    ]
+    for path in candidates:
+        if path.exists():
+            return ImageFont.truetype(str(path), size)
     return ImageFont.load_default()
 
 

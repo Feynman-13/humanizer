@@ -17,6 +17,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 from typing import Sequence
 
+from ..platform import FONT_MONO, FONT_UI
 from . import driver, planner, script as script_mod
 from .models import ReplayScript, ThinkingPlan, Thought
 from .obsctl import ObsController
@@ -76,14 +77,18 @@ class HesitationDialog(tk.Toplevel):
 class ReplayApp(ttk.Frame):
     """Visual planner, timeline viewer and replay controller."""
 
-    def __init__(self, root: tk.Tk, initial_text: str = "") -> None:
-        super().__init__(root, padding=8)
-        self.root = root
-        self.root.title("Writing Replay — visual studio")
-        self.root.geometry("1240x820")
-        self.grid(row=0, column=0, sticky="nsew")
-        root.columnconfigure(0, weight=1)
-        root.rowconfigure(0, weight=1)
+    def __init__(
+        self, parent: tk.Misc, initial_text: str = "", *, standalone: bool = True
+    ) -> None:
+        super().__init__(parent, padding=8)
+        self.root = parent.winfo_toplevel()
+        self.standalone = standalone
+        if standalone:
+            self.root.title("Writing Replay — visual studio")
+            self.root.geometry("1240x820")
+            self.grid(row=0, column=0, sticky="nsew")
+            parent.columnconfigure(0, weight=1)
+            parent.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
@@ -125,7 +130,7 @@ class ReplayApp(ttk.Frame):
         header.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         ttk.Label(
             header, text="Writing Replay — visual studio",
-            font=("Segoe UI", 15, "bold"),
+            font=(FONT_UI, 15, "bold"),
         ).pack(side="left")
         ttk.Label(header, textvariable=self.status, foreground="#2b709a").pack(side="right")
 
@@ -251,7 +256,7 @@ class ReplayApp(ttk.Frame):
             box = ttk.Frame(stats, padding=(6, 2))
             box.pack(side="left", padx=(0, 6))
             ttk.Label(box, text=caption, foreground="#777").pack(anchor="w")
-            value = ttk.Label(box, text="-", font=("Segoe UI", 11, "bold"))
+            value = ttk.Label(box, text="-", font=(FONT_UI, 11, "bold"))
             value.pack(anchor="w")
             self.stat_labels[key] = value
 
@@ -259,7 +264,7 @@ class ReplayApp(ttk.Frame):
         detail.grid(row=2, column=0, sticky="nsew")
         detail.columnconfigure(0, weight=1)
         detail.rowconfigure(0, weight=1)
-        self.detail = scrolledtext.ScrolledText(detail, height=12, font=("Consolas", 9))
+        self.detail = scrolledtext.ScrolledText(detail, height=12, font=(FONT_MONO, 9))
         self.detail.grid(row=0, column=0, sticky="nsew")
 
         controls = ttk.Frame(parent)
@@ -298,6 +303,16 @@ class ReplayApp(ttk.Frame):
         if text:
             self.text.insert("1.0", text)
         self.text.edit_modified(False)
+
+    def set_source(self, text: str) -> None:
+        """Replace the source text from another tab and drop the stale script."""
+        self._set_source(text)
+        self.plan = None
+        self.script = None
+        self._source_text = text
+        self.playhead_ms = 0
+        self._refresh()
+        self.status.set("source updated — analyze to compile")
 
     def _analyze(self) -> None:
         if self.running or self.analyzing:
@@ -454,14 +469,14 @@ class ReplayApp(ttk.Frame):
                 caption = segment.label.replace("\n", " ")[:max(4, int(segment.width / 6))]
                 self.canvas.create_text(
                     x0 + 3, 50, text=caption, anchor="nw", fill="#101010",
-                    font=("Segoe UI", 8),
+                    font=(FONT_UI, 8),
                 )
         for tick in ticks(width, total):
             x = 8 + tick.x
             self.canvas.create_line(x, 96, x, 103, fill="#888888")
             self.canvas.create_text(
                 x, 106, text=tick.label, anchor="n", fill="#aaaaaa",
-                font=("Consolas", 8),
+                font=(FONT_MONO, 8),
             )
         self._draw_playhead()
 
@@ -475,7 +490,7 @@ class ReplayApp(ttk.Frame):
         self.canvas.create_line(x, 24, x, 98, fill="#ff5252", width=2, tags="playhead")
         self.canvas.create_text(
             x + 4, 18, text=format_duration(self.playhead_ms), anchor="nw",
-            fill="#ff8a80", font=("Consolas", 9), tags="playhead",
+            fill="#ff8a80", font=(FONT_MONO, 9), tags="playhead",
         )
         if 0 <= self.active_index < len(self.segments):
             seg = self.segments[self.active_index]

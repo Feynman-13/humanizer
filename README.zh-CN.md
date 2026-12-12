@@ -44,6 +44,16 @@ python -m pip install -e '.[dev]'
 python -m unittest discover -s tests -v
 ```
 
+## 桌面版
+
+`desktop-v*` 的 Release 附带 Windows 与 macOS 预构建包，下载、首次运行权限和源码打包步骤见 [`docs/desktop.md`](docs/desktop.md)。从源码运行：
+
+```bash
+python -m pip install -e '.[desktop]'
+humanizer-studio             # 两个标签：改写 + 写作轨迹回放
+humanizer-studio --text essay.txt --tab replay
+```
+
 ## 命令行
 
 ```bash
@@ -199,7 +209,7 @@ execute(replay, dry_run=True)   # 去掉 dry_run 就真正开始打字
 
 ```bash
 python -m unittest discover -s tests -v
-# 61 个用例，约 0.4 秒，无网络、无 API Key
+# 65 个用例，约 0.4 秒，无网络、无 API Key
 ```
 
 ## 许可
