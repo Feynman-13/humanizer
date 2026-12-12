@@ -6,8 +6,9 @@
 
 1. **检测器已经不是“算困惑度”那么简单。** 2023 年的主流是 perplexity/burstiness 统计阈值；2026 年的主流是深度分类器 + 对抗训练 + 混合文本检测 + 过程证据（写作回放、击键）。GPTZero 5.0 明确宣称每个句子被检查数百次，并持续用新模型重训。
 2. **规则级改写（同义词替换、加填充词）在 2026 年基本失效。** GPTZero 5.0 model card：Humanized AI reviews 召回 98.20%，UChicago Humanizer 全文召回 95.99%（1% FPR）。最弱的口子是短文本（<50 词，83.08%）和“AI 编辑过的人类文本”（90.20%）。
-3. **真正有效的对抗方向只有三类**：（a）改变统计指纹而不破坏语义的重写（递归复述、困惑度-突发性整形）；（b）攻击水印/指纹假设（token 重采样、同形字、spoofing）；（c）攻击过程证据链（写作回放、击键、版本历史）。
+3. **真正有效的对抗方向有四类**：（a）改变统计指纹而不破坏语义的重写（递归复述、困惑度-突发性整形）；（b）攻击水印/指纹假设（token 重采样、同形字、spoofing）；（c）攻击检测器模型指纹本身（base-model 拼接代理使 Pangram v4 检出率 77%→24%；梯度逃逸 GradEscape）；（d）攻击过程证据链（写作回放、击键、版本历史）。
 4. **检测侧也在工程化“证明作者身份”而非只判概率**：Originality.ai 的 writing replay、GPTZero 的多类别（humanized / edited 分类）、Pangram 4 的边界检测。这意味着“最终文本看起来像人”已不足够。
+5. **厂商自报准确率普遍不可信**：FTC 2025 判例中，Content at Scale 宣称“98%”被独立测试证伪（通用内容仅 53%）并被勒令撤回宣传；GPTZero / Originality 的数字同样来自厂商自测，非独立评审。
 
 ## 2. 工具全景
 
@@ -15,14 +16,16 @@
 |---|---|---|
 | GPTZero 5.0 | 教育 + 通用，20M+ 用户 | 深度学习分类器；专利 US20260023791A1（多类别：mixed AI writing、humanized text）；2023 perplexity → deep learning → Advanced Scan → mixed class → AI-paraphrased class → polished class 的演进；9 个第三方基准 SOTA |
 | Turnitin AI Detection | 学术作业主战场 | 嵌入 Similarity Report，句子级高亮 + 文档级 AI 占比；官方中文页称用 GPT-3 等模型构建的检测器，论文分析为 BERT+CNN 深度学习路线；**无水印表述**，属分类器 + 句子级概率聚合。98% 客户启用，累计 1.3 亿篇、350 万篇被判 ≥80% AI（截至 2023-10-27） |
-| Originality.ai | 内容/SEO、出版 | 明确“Trained on Adversarial Data”：持续用 Quillbot、Grammarly 等改写工具产出训练；Chrome 扩展提供 writing replay 证明作者身份；支持 GPT-6 Astra、Claude Fable 5、Gemini 3、Kimi K3、DeepSeek V4 |
-| Pangram 4 | 深度学习检测器（API/研究） | arXiv:2607.27183：AUROC 0.9916、FPR 0.0041%、FNR 0.3396%；OOD 泛化、对抗鲁棒、细粒度编辑与混合 AI-人类共著检测、边界检测 |
+| Originality.ai | 内容/SEO、出版 | 自研 Transformer（非 BERT），160GB 预训练，ELECTRA 式 generator+discriminator（实际用 discriminator）+ 数百万样本微调；整篇判定 + 独立句级高亮双模型；输出“文本构成百分比”而非置信度；30 语言；两项专利 US 12,253,988 / 12,705,435；明确 “Trained on Adversarial Data”，持续用 Quillbot、Grammarly 做对抗训练；Chrome 扩展提供 writing replay |
+| Pangram 4.1 | 深度学习检测器（API/研究） | LM + token embedding + classifier head，token/段级输出 Human / AI-Assisted / AI-Generated 三标签；约百万文档训练；hard negative mining + mirror prompts；arXiv:2607.27183：AUROC 0.9916、FPR 0.0041%、FNR 0.3396%；78 万篇人类文档 FPR 0.009%、52 万篇 AI 文档 FN 0.365%；细粒度编辑与混合共著检测、边界检测 |
 | Copyleaks | 企业/教育 | 2015 年起，30+ 语言；官方口径为 ML 分析词汇/句法/语义模式、句子级标注，属语义+句法特征分类器；无公开论文、架构、阈值，缺第三方量化验证（官网被 Cloudflare 403，仅得摘要） |
 | Grammarly AI Detector | 免费通用 | 输出“X% 文本看似 AI 生成”及 “Resembles AI text” 子分；仅称“经训练识别 AI 文本”，监督分类器路线，未披露结构/阈值/水印，无公开误报率 |
-| Winston AI | 教育/内容 | 官网本次抓取超时，未取得可引用的一手技术细节 |
-| ZeroGPT | 免费在线检测 | 官网可访问但正文抓取被截断；无一手技术白皮书可引用 |
+| Sapling | 写作助手附带检测器 | 免费网页，PDF/Word/截图 OCR、URL 扫描、Chrome 插件、API `POST /api/v1/aidetect`；页面自承 “False positives and negatives may occur”，无公开准确率 |
+| Content at Scale / BrandWell | 内容农场（检测器已退场） | 宣称“98% 准确率”被 FTC 2025 行政诉讼认定：独立测试通用内容仅 53%，勒令撤回 AI 检测宣传；产品链 contentatscale.ai → brandwell.ai → moxby.com |
+| Winston AI | 教育/内容 | 官网所有路径 HTTP 200 但正文为空，sitemap 仅 `/lander` → Afternic 域名出售页；无学术论文，实质已停运，无可用技术数据 |
+| ZeroGPT | 免费在线检测 | 厂商仅有 DeepAnalyse Accuracy Report（正文未取到）；独立研究 DUPE（arXiv:2404.11408）实测其同时高误报高漏报，题材依赖极大 |
 
-> ⚠️ Winston / ZeroGPT 的一手资料本次未拿到；Copyleaks / Grammarly / Turnitin 的参数以厂商自述为主，未经独立验证。下面的原理分析基于已抓到的一手页面与学术论文，不编造这些工具的内部实现。
+> ⚠️ Winston / ZeroGPT 的一手资料本次未取得；Copyleaks / Grammarly / Turnitin / Originality 的参数以厂商自述为主。下面的原理分析基于已抓到的一手页面与学术论文，不编造这些工具的内部实现。
 
 ## 3. 检测原理 taxonomy
 
@@ -75,6 +78,8 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 
 **非母语误报（最强独立实测）**：Liang et al., Patterns 2023（arXiv:2304.02819），7 款检测器、91 篇 TOEFL + 88 篇美国八年级作文：非母语平均 FPR **61.22%**，19.78% 被全部检测器一致误判、97.80% 至少被一款误判；被一致误判文本困惑度显著更低（P=9.74e-5）。用提示词令文本“更像母语者”后 FPR 降至 11.77%（P=9.36e-5）；反向提示使八年级作文误判从 5.19% 升到 56.65%。这证明检测器底层仍依赖“低困惑度≈AI”的偏差，且不因产品化而消失。
 
+**厂商宣称 vs 独立验证（FTC 判例）**：Content at Scale / Workado 宣称“98% 准确率”，FTC 2025 行政诉讼认定独立测试在通用内容上仅 53%，勒令撤回 AI 检测宣传（[FTC 公告](https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-order-requires-workado-back-artificial-intelligence-detection-claims)）。这是检测行业“数字不可信”的判例级证据。同系 Originality.ai 自测 99%+，但 NBER 汇编数据（Pangram 整理）中改写后 FN 从 0.49% 升到 4.7%，在 0.5% FPR 上限时 FN 达 10%、FP 0.46%；同系竞品 3.0 Turbo 自测 90.2%→98.8%（FP 2.9%→2.8%）。**结论：厂商自报准确率普遍高于独立实测，且对改写高度敏感。**
+
 ### 4.2 学术界基准
 
 - **RAID**（ACL 2024，[arXiv:2405.07940](https://arxiv.org/abs/2405.07940)）：6M 生成文本、11 种攻击、8 个领域，结论是所有被测检测器都易被愚弄。
@@ -82,6 +87,9 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 - **递归复述攻击**（[arXiv:2303.11156](https://arxiv.org/abs/2303.11156)）：多次复述持续降低检测率，文本质量只轻微下降；同论文给出理论上限——最优检测 AUROC 受人类/AI 文本分布 TV 距离约束，分布逼近时上界趋近 0.5。
 - **跨语言作者混淆**（EMNLP 2024，[arXiv:2401.07867](https://arxiv.org/abs/2401.07867)）：10×37×11=4070 组攻击，所有语种均可规避，同形字（homoglyph）最强。
 - **短文本**（CrisisFake，[arXiv:2609.35821](https://arxiv.org/abs/2609.35821)）：14 组配置 AUROC 仅 0.402–0.517，校准后 0.817，但 7 个表面线索单独就有 0.784。短文本检测本质不可靠。
+- **base-model 拼接代理**（[arXiv:2609.31876](https://arxiv.org/abs/2609.31876)）：把目标检测器替换成同家族 base model 的拼接代理，使 Pangram v4 检出率从 77% 掉到 24%——攻击的是检测器“模型指纹”假设，对黑盒 API 也成立。
+- **DAMAGE**（[arXiv:2501.03437](https://arxiv.org/abs/2501.03437)，Pangram 作者参与）：系统测 19 款 humanizer 工具，多数检测器失效，且数据增强可跨工具泛化——即“为新 humanizer 补训练”跟不上工具迭代。
+- **人工基线**（[ACL 2025](https://aclanthology.org/2025.acl-long.267/)）：非专家多数投票在改写/人性化文本上仍优于多数商用检测器（98.9%）；批量内容农场场景下，人工 + 检索比单看检测器分数更可靠。
 
 ### 4.3 检测侧哪些方法仍稳健
 
@@ -102,6 +110,8 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 - **采样参数控制**：低温/低熵采样、重复惩罚、top-p 调整能从生成端改变统计指纹，比事后改写更接近人类分布。
 - **困惑度-突发性整形**：刻意混合长短句、插入不规则标点、局部提高用词稀有度。对纯 PPL 检测器有效，但对深度分类器无效（GPTZero 5 已把 polished class 单独建模）。本地 `ai-humanizer` 就是这个层级的实现，定位应是“低门槛基线”，不是“绕过方案”。
 - **同形字 / 字符级扰动**：用 Unicode 相似字符替换（如拉丁 a → 西里尔 а）、插入零宽字符、故意错字。EMNLP 2024 的 4070 组攻击里同形字最强；NDSS 2026（[2509.09112](https://arxiv.org/abs/2509.09112)）用遗传算法引导黑盒字符扰动去除水印。副作用：肉眼可读但复制粘贴、搜索、TTS 可能异常，且 GPTZero MELD 数据集已包含 Homoglyph 攻击、召回 100%。
+- **迭代改写（PADBen，[arXiv:2511.00416](https://arxiv.org/abs/2511.00416)）**：检测器对“直接输出”检出 >90%，但多轮迭代改写后灾难性失效；11 个 SOTA 检测器对作者混淆普遍失效，对抄袭规避仍有效。
+- **梯度 / RL / 代理攻击**：GradEscape（USENIX Sec'25，[arXiv:2506.08188](https://arxiv.org/abs/2506.08188)）、AuthorMist（[arXiv:2503.08716](https://arxiv.org/abs/2503.08716)）、base-model 拼接代理（[arXiv:2609.31876](https://arxiv.org/abs/2609.31876)，把 Pangram v4 检出率 77%→24%）。这类成本最高（最高 30×），但能针对特定检测器定制。
 
 ### 5.2 水印层：去除与伪造
 
@@ -122,7 +132,7 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 Originality.ai 的 writing replay、Turnitin 的过程记录都不分析最终文本，只证明“这段文字是逐字打出来的”。这一层无法用任何文本改写绕过，对抗点只能在过程本身：
 
 - 真实人工分段输入、保留版本历史与草稿，是最直接的方式——因为过程证据本来就是为了区分“人写的”和“粘贴的”。
-- 纯粹的自动化脚本若伪造击键/回放，属于绕过其证明机制，涉及具体平台的合规与法律边界，本报告不做工程实现展开。
+- 自动化脚本伪造击键/回放属于客户端攻击面，与文本层检测无关，且依赖具体平台的私有协议；公开资料不足，不在本报告的技术拆解范围内。
 - 现实结论：当检测方掌握过程证据时，文本层的任何 humanizer 都失去意义；唯一“解法”是改变提交流程本身，而非改变文本。
 
 ### 5.4 混合文本：对付边界检测
@@ -137,7 +147,7 @@ Pangram 4 能定位 AI 段落边界。对抗思路是把 AI 生成内容拆散�
 2. **加入神经复述后端**（可插拔，调用用户自备的 LLM API），实现 2–5 轮递归改写，这是唯一对统计检测有实证效果的文本层手段。
 3. **增加多检测器基准测试模块**：用公开的 RAID 数据集 + Fast-DetectGPT / DetectGPT 开源实现做本地评测，把“对哪种检测器有效”量化出来，而不是空口宣称。
 4. **引入短文本 specialize 路径**：针对 <50 词的检测弱点做专门优化，因为这是数据里唯一稳定的漏洞。
-5. **过程证据不碰**：项目应明确不处理、不伪造 writing replay / 击键记录，既守住合规边界，也避免在无效方向上浪费工程。
+5. **过程证据不碰**：项目应明确不处理 writing replay / 击键记录——那是客户端攻击面，与文本改写无关，在无效方向上投入工程没有回报。
 
 ## 7. 参考来源
 
@@ -145,8 +155,8 @@ Pangram 4 能定位 AI 段落边界。对抗思路是把 AI 生成内容拆散�
 
 - GPTZero 官网 <https://gptzero.me/>；5.0 发布博客 <https://gptzero.me/news/introducing-gptzero-5/>；5.0 model card <https://gptzero.me/research/gptzero-5>；5.0 论文 <https://arxiv.org/abs/2602.13042>（作者多为员工，非独立评审）
 - Turnitin AI Detection 官方页与区域站；Copyleaks <https://copyleaks.com/>；Grammarly AI Detector <https://www.grammarly.com/ai-detector>（一手页面部分被 CDN 拦截，仅得摘要）
-- Originality.ai <https://originality.ai/>（含 “Trained on Adversarial Data” 与 writing replay 说明）
-- Pangram 4 技术报告 <https://arxiv.org/abs/2607.27183>
+- Originality.ai <https://originality.ai/> 及 [how-it-works](https://originality.ai/blog/how-does-ai-content-detection-work)（Transformer/ELECTRA 架构、对抗训练、writing replay）；Pangram Labs [how-it-works](https://www.pangram.com/research/how-it-works) 与 [第三方评估汇编](https://www.pangram.com/blog/third-party-pangram-evals)
+- Pangram 4 技术报告 <https://arxiv.org/abs/2607.27183>；FTC 对 Workado/Content at Scale 的行政令 <https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-order-requires-workado-back-artificial-intelligence-detection-claims>
 
 **核心论文（按主题）**
 
@@ -155,6 +165,8 @@ Pangram 4 能定位 AI 段落边界。对抗思路是把 AI 生成内容拆散�
 - 改写对抗：DIPPER <https://arxiv.org/abs/2303.13408>
 - 水印：Kirchenbauer <https://arxiv.org/abs/2301.10226>；SWAN <https://arxiv.org/abs/2605.04305>；SemField <https://arxiv.org/abs/2610.11848>；Watermark Stealing <https://arxiv.org/abs/2402.19361>；CWRA <https://arxiv.org/abs/2402.14007>
 - 鲁棒检测：NotAI.AI <https://arxiv.org/abs/2603.05617>；REACT <https://arxiv.org/abs/2605.02374>；DEER <https://arxiv.org/abs/2511.01192>
-- 公平性：非母语误判 <https://arxiv.org/abs/2304.02819>；多语言攻击 <https://arxiv.org/abs/2401.07867>
+- 公平性：非母语误判 <https://arxiv.org/abs/2304.02819>；多语言攻击 <https://arxiv.org/abs/2401.07867>；ZeroGPT 质疑 <https://arxiv.org/abs/2404.11408>
+- 对抗工具实测：DAMAGE 19 款 humanizer <https://arxiv.org/abs/2501.03437>；PADBen 迭代改写 <https://arxiv.org/abs/2511.00416>；GradEscape <https://arxiv.org/abs/2506.08188>；AuthorMist <https://arxiv.org/abs/2503.08716>；base-model 代理 <https://arxiv.org/abs/2609.31876>
+- 人工基线：<https://aclanthology.org/2025.acl-long.267/>；VUB/ESL 独立实测 <https://link.springer.com/article/10.1007/s40979-026-00226-w>
 
-**调研局限**：Winston / ZeroGPT 的一手技术文档本次未取得；Turnitin / Copyleaks / Grammarly 的参数为厂商自述、未独立验证；GPTZero 的论文作者多为员工，其数字为厂商自报；web_search 端点 404，全部论文链接经 arXiv 官方页核验。
+**调研局限**：Winston AI 官网正文为空、sitemap 仅剩域名出售页，已实质停运；ZeroGPT 厂商技术报告正文未取到；Turnitin / Copyleaks / Grammarly / Originality 的参数为厂商自述、未独立验证；GPTZero 论文作者多为员工，其数字为厂商自报；web_search 端点 404，论文链接经 arXiv 官方页核验。
