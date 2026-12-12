@@ -2,7 +2,7 @@
 
 **A detection-aware rewriting engine for machine-sounding English prose.**
 
-[![CI](https://github.com/OWNER/humanizer/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/humanizer/actions/workflows/ci.yml)
+[![CI](https://github.com/Feynman-13/humanizer/actions/workflows/ci.yml/badge.svg)](https://github.com/Feynman-13/humanizer/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -47,7 +47,7 @@ This one is built differently:
 ## Install
 
 ```bash
-git clone https://github.com/OWNER/humanizer.git
+git clone https://github.com/Feynman-13/humanizer.git
 cd humanizer
 python -m pip install -e .
 ```

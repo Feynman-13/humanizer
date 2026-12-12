@@ -28,7 +28,7 @@ python -m humanizer examples/sample_input.txt --seed 7 --intensity 0.85
 ## 安装
 
 ```bash
-git clone https://github.com/OWNER/humanizer.git
+git clone https://github.com/Feynman-13/humanizer.git
 cd humanizer
 python -m pip install -e .
 ```
