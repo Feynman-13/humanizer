@@ -1,0 +1,205 @@
+# Humanizer
+
+**A detection-aware rewriting engine for machine-sounding English prose.**
+
+[![CI](https://github.com/OWNER/humanizer/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/humanizer/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+`humanizer` takes flat, template-heavy AI prose and gives it the irregular shape
+of something a person actually wrote. The default engine runs locally with zero
+dependencies: no account, no API key, no network call. An optional
+OpenAI-compatible backend handles the cases a rule engine cannot reach.
+
+```
+risk 50.0 -> 10.4   |   perplexity 0.75 -> 1.00   |   burstiness 0.16 -> 0.75
+```
+
+Those numbers come from the bundled `examples/sample_input.txt` and the tool's
+own four-signal heuristic. They are reproducible with `--seed 7`:
+
+```bash
+python -m humanizer examples/sample_input.txt --seed 7 --intensity 0.85
+```
+
+## Why another humanizer
+
+Most open-source "AI text humanizers" are a synonym list with a single pass.
+That approach leaves the giveaway templates intact, mangles code blocks and
+URLs, produces the same output for the same input every time, and has no way to
+tell whether the rewrite actually helped.
+
+This one is built differently:
+
+- **Detection-aware search.** It generates several candidate rewrites from
+  different seeds and keeps the one that scores best on a four-signal proxy.
+- **Protected spans.** Inline code, fenced blocks, Markdown links, HTML tags
+  and bare URLs are masked before rewriting and restored byte-for-byte.
+- **Measured, not asserted.** Every run prints a before/after risk score,
+  perplexity proxy, burstiness and an edit ledger. `--json` gives the same
+  data as machine-readable output.
+- **Deterministic on request.** Pass `--seed` for a reproducible result; leave
+  it off for a fresh draw each run.
+- **Auditable.** Pure functions, typed data classes, small modules, 24 unit
+  tests. Every core transform carries a comment explaining *why* it exists.
+- **Zero mandatory dependencies.** Standard library only. Python 3.10+.
+
+## Install
+
+```bash
+git clone https://github.com/OWNER/humanizer.git
+cd humanizer
+python -m pip install -e .
+```
+
+Editable install is optional; `python -m humanizer` works straight from the
+checkout. No requirements are pulled in unless you install the optional test
+extra:
+
+```bash
+python -m pip install -e '.[dev]'
+python -m unittest discover -s tests -v
+```
+
+## CLI
+
+```bash
+# stdin -> stdout; the report goes to stderr so pipes stay clean
+cat essay.txt | python -m humanizer > rewritten.txt
+
+# file in, file out, fixed seed, high intensity
+python -m humanizer essay.txt -o clean.txt --seed 7 --intensity 0.85
+
+# score text without rewriting it
+python -m humanizer essay.txt --score
+
+# machine-readable report
+python -m humanizer essay.txt --json 2> report.json
+
+# unified diff instead of the rewritten text
+python -m humanizer essay.txt --diff
+
+# iterate until the risk score stops moving
+python -m humanizer essay.txt --budget 20 --max-passes 4
+
+# rewrite a whole directory
+python -m humanizer --batch drafts/ --out-dir rewritten/
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `-i, --intensity` | `0.72` | Edit aggressiveness, clamped to `0..1` |
+| `--seed` | random | Deterministic candidate generation |
+| `--candidates` | `5` | Rewrites generated per paragraph; best score wins |
+| `--target-burstiness` | `0.72` | How eagerly sentence lengths are varied |
+| `--no-colloquial` / `--no-opinions` / `--no-rhythm` / `--no-punctuation` | on | Disable individual transforms |
+| `--protect REGEX` | — | Extra span pattern to leave untouched (repeatable) |
+| `--llm` | off | Use an OpenAI-compatible backend instead of local rules |
+| `--model`, `--base-url` | provider default | Backend configuration |
+| `--score`, `--diff`, `--json` | off | Analysis / diff / structured report |
+| `--budget`, `--max-passes` | `0`, `1` | Iterative refinement with a score ceiling |
+| `--batch`, `--out-dir` | — | Directory mode |
+| `-q, --quiet` | off | Suppress the stderr report |
+
+## Python API
+
+```python
+from humanizer import humanize, HumanizeConfig, measure
+from humanizer.detector import simulate_detectors
+
+text = open("essay.txt", encoding="utf-8").read()
+
+config = HumanizeConfig(intensity=0.85, seed=7, candidates=8)
+result = humanize(text, config)
+
+print(result.text)                 # rewritten prose
+print(result.risk_drop)            # e.g. 40.1
+print(result.applied)              # {'lexical': 13, 'contractions': 1, ...}
+print(measure(result.text).as_dict())
+print(simulate_detectors(result.text))
+```
+
+`humanize()` never mutates its input and returns a frozen `HumanizeResult`.
+Protected spans survive the round trip; `result.text` differs from the input
+only where a rule actually fired.
+
+## How it works
+
+1. **Protect.** Fenced and inline code, Markdown links, HTML tags, URLs and
+   any `--protect` regexes are replaced with opaque placeholders.
+2. **Segment.** Text is split on blank lines so headers, lists and paragraphs
+   are rewritten independently.
+3. **Transform.** Four pure functions run in sequence:
+   - `replace_ai_phrases` — swaps ~40 known machine templates (`furthermore`,
+     `navigate the complexities of`, `it is important to note that`, ...) for
+     part-of-speech-matched colloquial equivalents.
+   - `contract` — formal pairs to contractions (`it is` -> `it's`).
+   - `shape_rhythm` — splits long sentences at commas, welds short ones with
+     connectors, and drops the occasional interjection. This targets
+     burstiness, which matters more than word choice.
+   - `inject_voice` / `vary_punctuation` — first-person stance and em-dash /
+     semicolon variation.
+4. **Score.** `measure()` computes a four-signal proxy: lexical choice, type
+   variety, word rarity and template-phrase density. Burstiness is the standard
+   deviation of sentence length normalised by its mean. The two combine into a
+   0-100 risk score.
+5. **Search.** Steps 1-4 repeat with `candidates` different seeds; the lowest
+   risk candidate wins. `--budget` feeds the winner back for another pass until
+   the score plateaus.
+
+The scoring function is a heuristic, not a trained classifier. It exists to
+rank candidates against each other, not to predict any particular vendor's
+verdict. `detector.py` provides three clearly labelled *simulated* profiles for
+illustration; it never calls an external detector.
+
+## Optional LLM backend
+
+```bash
+export OPENAI_API_KEY=sk-...
+python -m humanizer essay.txt --llm --model gpt-4o-mini
+# any OpenAI-compatible endpoint:
+python -m humanizer essay.txt --llm --base-url http://localhost:11434/v1 --model llama3
+```
+
+Only `urllib.request` from the standard library is used. The system prompt in
+`humanizer/llm.py` asks the model to preserve facts and technical terms while
+breaking sentence-length uniformity. Missing credentials raise a clear
+`RuntimeError`; the local engine remains the default.
+
+## Honest limits
+
+- Local rewriting cannot fix bad argument structure, invented facts or a
+  source that is already well written.
+- The risk score and detector estimates are proxies. Treat them as a way to
+  compare drafts, not as a guarantee.
+- Heavy `--intensity` can make formal writing sound chatty. `--no-colloquial`
+  and `--no-opinions` keep the register closer to the original.
+- Non-English text passes through unchanged except for contractions and
+  template rules that happen to match.
+
+## Layout
+
+```
+humanizer/
+  config.py       configuration data class
+  patterns.py     phrase templates, contractions, protected-span regex
+  metrics.py      four-signal scoring and risk calculation
+  transforms.py   pure rewrite functions
+  engine.py       protect -> segment -> transform -> score -> select
+  detector.py     simulated detector profiles
+  llm.py          optional OpenAI-compatible backend
+  cli.py          argument parsing, reports, batch mode
+tests/            24 unittest cases
+examples/         sample input and recorded before/after output
+```
+
+## Test
+
+```bash
+python -m unittest discover -s tests -v
+# 24 tests, ~0.1 s, no network, no API key
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
