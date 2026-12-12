@@ -23,6 +23,24 @@ from .obsctl import ObsController
 from .visual import COLORS, Segment, format_duration, layout, thought_rows, ticks
 
 
+def parse_countdown(value: object) -> int:
+    """Read the Spinbox without letting a stray character crash Start."""
+    try:
+        return max(0, min(30, int(str(value).strip())))
+    except (ValueError, TypeError, AttributeError):
+        return 3
+
+
+def options_match(
+    script: ReplayScript, seed: int | None, speed: float, with_obs: bool
+) -> bool:
+    """Check whether a compiled script still matches the editable options."""
+    if seed != script.seed or abs(speed - script.speed) > 1e-6:
+        return False
+    has_control = any(a.kind == "control" for a in script.actions)
+    return has_control == with_obs
+
+
 class HesitationDialog(tk.Toplevel):
     """Modal editor for one thought's hesitation coefficient."""
 
@@ -77,6 +95,7 @@ class ReplayApp(ttk.Frame):
         self.playhead_ms = 0
         self.active_index = -1
         self.running = False
+        self.analyzing = False
         self.stop_event: threading.Event | None = None
         self.worker: threading.Thread | None = None
         self.obs: ObsController | None = None
@@ -84,6 +103,8 @@ class ReplayApp(ttk.Frame):
 
         self.seed = tk.StringVar(value="")
         self.speed = tk.DoubleVar(value=1.0)
+        self.speed_text = tk.StringVar(value="1.00")
+        self.speed.trace_add("write", self._on_speed_change)
         self.use_llm = tk.BooleanVar(value=False)
         self.with_obs = tk.BooleanVar(value=False)
         self.focus_title = tk.StringVar(value="")
@@ -93,8 +114,8 @@ class ReplayApp(ttk.Frame):
         self.status = tk.StringVar(value="ready")
 
         self._build_ui()
-        if initial_text:
-            self.text.insert("1.0", initial_text)
+        self.text.edit_modified(False)
+        self.text.bind("<<Modified>>", self._on_source_modified)
         self._refresh()
 
     # ------------------------------------------------------------------ UI
@@ -141,7 +162,7 @@ class ReplayApp(ttk.Frame):
             params, from_=0.25, to=4.0, variable=self.speed,
             orient=tk.HORIZONTAL, length=110,
         ).grid(row=0, column=3, sticky="w")
-        ttk.Label(params, textvariable=self.speed, width=5).grid(row=0, column=4)
+        ttk.Label(params, textvariable=self.speed_text, width=5).grid(row=0, column=4)
         ttk.Checkbutton(params, text="AI thinking", variable=self.use_llm).grid(
             row=0, column=5, sticky="w"
         )
@@ -167,7 +188,8 @@ class ReplayApp(ttk.Frame):
 
         actions = ttk.Frame(parent)
         actions.grid(row=2, column=0, sticky="ew", pady=4)
-        ttk.Button(actions, text="Analyze / compile", command=self._analyze).pack(side="left")
+        self.analyze_btn = ttk.Button(actions, text="Analyze / compile", command=self._analyze)
+        self.analyze_btn.pack(side="left")
         ttk.Button(actions, text="Save JSON", command=self._save).pack(side="left", padx=5)
         ttk.Button(actions, text="Load JSON", command=self._load).pack(side="left")
         ttk.Button(actions, text="Clear", command=self._clear).pack(side="left", padx=5)
@@ -253,6 +275,9 @@ class ReplayApp(ttk.Frame):
 
     # -------------------------------------------------------------- editing
 
+    def _on_speed_change(self, *_: object) -> None:
+        self.speed_text.set(f"{self.speed.get():.2f}")
+
     def _read_options(self) -> tuple[int | None, float]:
         raw = self.seed.get().strip()
         seed = int(raw) if raw.lstrip("-").isdigit() else None
@@ -261,32 +286,53 @@ class ReplayApp(ttk.Frame):
             speed = 1.0
         return seed, speed
 
+    def _on_source_modified(self, event: tk.Event | None = None) -> None:
+        if not self.text.edit_modified():
+            return
+        self.text.edit_modified(False)
+        if self.script is not None and not (self.running or self.analyzing):
+            self.status.set("source changed — analyze to recompile")
+
+    def _set_source(self, text: str) -> None:
+        self.text.delete("1.0", "end")
+        if text:
+            self.text.insert("1.0", text)
+        self.text.edit_modified(False)
+
     def _analyze(self) -> None:
+        if self.running or self.analyzing:
+            return
         text = self.text.get("1.0", "end-1c")
         if not text.strip():
             messagebox.showinfo("Source text", "Paste the finished document first.")
             return
         seed, speed = self._read_options()
-        try:
-            plan = planner.plan_thinking(
-                text, use_llm=self.use_llm.get(), seed=seed
-            )
-            script = script_mod.compile_script(
-                text, plan, seed=seed, speed=speed, with_obs=self.with_obs.get()
-            )
-        except Exception as exc:
-            messagebox.showerror("Analysis failed", str(exc))
-            self.status.set("analysis failed")
-            return
-        self._source_text = text
-        self.plan = plan
-        self.script = script
-        self.playhead_ms = 0
-        self._refresh()
-        self.status.set(f"compiled — {script.total_ms / 1000:.1f}s")
+        use_llm = self.use_llm.get()
+        with_obs = self.with_obs.get()
+        self.text.edit_modified(False)
+        self.analyzing = True
+        self.analyze_btn.configure(state="disabled")
+        self.status.set("analyzing...")
+        self.root.after(40, self._poll)
+
+        def work() -> None:
+            try:
+                plan = planner.plan_thinking(text, use_llm=use_llm, seed=seed)
+                script = script_mod.compile_script(
+                    text, plan, seed=seed, speed=speed, with_obs=with_obs
+                )
+            except Exception as exc:
+                self.events.put(("analyze_error", str(exc)))
+            else:
+                self.events.put(("plan", text, plan, script))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _recompile(self) -> None:
         if self.plan is None:
+            return
+        if self.text.get("1.0", "end-1c") != self._source_text:
+            self.status.set("source changed — analyze first")
             return
         seed, speed = self._read_options()
         self.script = script_mod.compile_script(
@@ -296,12 +342,16 @@ class ReplayApp(ttk.Frame):
         self.playhead_ms = 0
         self._refresh()
 
-    def _sync_obs_script(self) -> None:
+    def _sync_options_script(self) -> bool:
         if self.script is None:
-            return
-        has_control = any(a.kind == "control" for a in self.script.actions)
-        if has_control != self.with_obs.get():
+            return False
+        if self.text.get("1.0", "end-1c") != self._source_text:
+            self.status.set("source changed — analyze first")
+            return False
+        seed, speed = self._read_options()
+        if not options_match(self.script, seed, speed, self.with_obs.get()):
             self._recompile()
+        return True
 
     def _edit_hesitation(self, event: tk.Event) -> None:
         if self.plan is None:
@@ -343,8 +393,7 @@ class ReplayApp(ttk.Frame):
         self.script = loaded
         self.plan = loaded.plan
         self._source_text = "".join(t.span for t in loaded.plan.thoughts)
-        self.text.delete("1.0", "end")
-        self.text.insert("1.0", self._source_text)
+        self._set_source(self._source_text)
         if loaded.seed is not None:
             self.seed.set(str(loaded.seed))
         self.speed.set(loaded.speed)
@@ -353,7 +402,7 @@ class ReplayApp(ttk.Frame):
         self.status.set(f"loaded {path}")
 
     def _clear(self) -> None:
-        self.text.delete("1.0", "end")
+        self._set_source("")
         self.plan = None
         self.script = None
         self._source_text = ""
@@ -448,31 +497,31 @@ class ReplayApp(ttk.Frame):
         self.preview_btn.configure(state=state)
         self.play_btn.configure(state=state)
         self.stop_btn.configure(state="normal" if busy else "disabled")
+        self.analyze_btn.configure(
+            state="disabled" if busy or self.analyzing else "normal"
+        )
 
     def _start_run(self) -> None:
         self._start(dry=False)
 
     def _start(self, *, dry: bool) -> None:
-        if self.running:
+        if self.running or self.analyzing:
             return
         if self.script is None:
             messagebox.showinfo("Replay", "Compile a script first.")
             return
-        self._sync_obs_script()
+        if not self._sync_options_script():
+            messagebox.showinfo("Replay", "Source or options changed — analyze first.")
+            return
         obs: ObsController | None = None
         if self.with_obs.get() and not dry:
-            try:
-                obs = ObsController(self.obs_url.get().strip(), self.obs_password.get())
-                obs.connect()
-            except Exception as exc:
-                messagebox.showerror("OBS", str(exc))
-                return
+            obs = ObsController(
+                self.obs_url.get().strip(), self.obs_password.get(), timeout=5.0
+            )
         if not dry and driver.pyautogui is None:
             messagebox.showerror(
                 "pyautogui missing", "pip install pyautogui to send real keystrokes."
             )
-            if obs:
-                obs.close()
             return
         self.obs = obs
         self.stop_event = threading.Event()
@@ -480,13 +529,21 @@ class ReplayApp(ttk.Frame):
         self.active_index = -1
         self.playhead_ms = 0
         self._set_busy(True)
+        self.analyze_btn.configure(state="disabled")
         self.status.set("previewing" if dry else "replaying")
         script_snapshot = self.script
         focus = self.focus_title.get().strip() or None
-        countdown = 0 if dry else int(self.countdown.get())
+        countdown = 0 if dry else parse_countdown(self.countdown.get())
 
         def work() -> None:
             try:
+                # OBS connect used to block the UI thread for up to 45 s.
+                if obs is not None:
+                    try:
+                        obs.connect()
+                    except Exception as exc:
+                        raise RuntimeError(f"OBS connect failed: {exc}") from exc
+                    self.events.put(("status", "OBS connected"))
                 driver.execute(
                     script_snapshot, focus_title=focus, countdown=countdown,
                     dry_run=dry, obs=obs, stop_event=self.stop_event,
@@ -519,9 +576,27 @@ class ReplayApp(ttk.Frame):
                         self.playhead_ms = self.segments[index].end_ms
                     self.status.set(f"{index + 1}/{len(self.script.actions)}  {event[2].label[:52]}")
                     self._draw_playhead()
+                elif event[0] == "status":
+                    self.status.set(event[1])
                 elif event[0] == "error":
                     messagebox.showerror("Replay failed", event[1])
                     self.status.set("failed")
+                elif event[0] == "plan":
+                    text, plan, script = event[1], event[2], event[3]
+                    self._source_text = text
+                    self.plan = plan
+                    self.script = script
+                    self.playhead_ms = 0
+                    self.analyzing = False
+                    self.text.edit_modified(False)
+                    self.analyze_btn.configure(state="normal")
+                    self._refresh()
+                    self.status.set(f"compiled — {script.total_ms / 1000:.1f}s")
+                elif event[0] == "analyze_error":
+                    self.analyzing = False
+                    self.analyze_btn.configure(state="normal")
+                    messagebox.showerror("Analysis failed", event[1])
+                    self.status.set("analysis failed")
                 elif event[0] == "done":
                     self.running = False
                     self._set_busy(False)
@@ -532,10 +607,11 @@ class ReplayApp(ttk.Frame):
                         if self.script:
                             self.playhead_ms = self.script.total_ms
                             self._draw_playhead()
-                    return
+                    if not self.analyzing:
+                        return
         except queue.Empty:
             pass
-        if self.running:
+        if self.running or self.analyzing:
             self.root.after(40, self._poll)
 
 

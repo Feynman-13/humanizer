@@ -93,9 +93,14 @@ class GuiSmokeTests(unittest.TestCase):
         try:
             app = ReplayApp(root, initial_text="Hello there. This is a test.")
             app._analyze()
+            deadline = time.monotonic() + 5.0
+            while app.script is None and time.monotonic() < deadline:
+                root.update()
+                time.sleep(0.01)
             self.assertIsNotNone(app.script)
             self.assertGreater(len(app.tree.get_children()), 0)
             self.assertGreater(len(app.segments), 0)
+            root.update()
         finally:
             root.destroy()
 

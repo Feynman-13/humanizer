@@ -226,7 +226,11 @@ green = OBS control. Its ruler is
 calibrated in seconds, the coloured strip is click-to-seek, and the red playhead
 tracks the active beat during a run. **Preview timeline** sends no keystrokes;
 **Start replay** sends real ones on a worker thread and **Stop** interrupts
-between keystrokes.
+between keystrokes. Analysis and OBS connection also run off the UI thread, so
+an LLM timeout or an unreachable OBS cannot freeze the window. Editing the
+source or changing seed/speed/OBS marks the script stale: click **Analyze /
+compile** again before replaying. Non-ASCII text is pasted via the clipboard,
+since `pyautogui.write()` only handles keyboard characters.
 
 **How the timing works.** The document is split into thought units at
 paragraph, sentence and clause boundaries. Each unit gets a cognitive label
@@ -288,7 +292,7 @@ examples/         sample input and recorded before/after output
 
 ```bash
 python -m unittest discover -s tests -v
-# 47 tests, ~0.4 s, no network, no API key
+# 53 tests, ~0.4 s, no network, no API key
 ```
 
 ## License

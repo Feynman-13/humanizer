@@ -68,12 +68,18 @@ def _send(stroke_key: str) -> None:
         pyautogui.press("enter")
     elif stroke_key == "\t":
         pyautogui.press("tab")
+    elif len(stroke_key) == 1 and ord(stroke_key) < 128:
+        pyautogui.write(stroke_key)
     else:
-        # write() handles printable ASCII; paste anything outside that range.
-        if len(stroke_key) == 1 and ord(stroke_key) < 128:
-            pyautogui.write(stroke_key)
-        else:
-            pyautogui.write(stroke_key, interval=0.01)
+        # write() cannot type CJK or other non-keyboard characters; paste them.
+        try:
+            import pyperclip  # type: ignore
+        except ImportError as exc:  # pragma: no cover - depends on host install
+            raise RuntimeError(
+                "non-ASCII text needs pyperclip; pip install pyautogui"
+            ) from exc
+        pyperclip.copy(stroke_key)
+        pyautogui.hotkey("ctrl", "v")
 
 
 class ObsHook:
