@@ -6,7 +6,9 @@
 风险分 50.0 -> 10.4    困惑度代理 0.75 -> 1.00    句长突发性 0.16 -> 0.75
 ```
 
-独立展示页在 [`showcase/index.html`](showcase/index.html)，直接用浏览器打开即可，不需要起服务。页面里的动画由真实编译出的 replay 脚本驱动；用 `python showcase/build_showcase.py` 可以重新生成。
+![动态写作回放展示](showcase/preview.gif)
+
+独立展示页在 [`showcase/index.html`](showcase/index.html)，直接用浏览器打开即可，不需要起服务。页面里的动画由真实编译出的 replay 脚本驱动；用 `python showcase/build_showcase.py` 可以重新生成。[`docs/`](docs/index.html) 是 GitHub Pages 的部署源，开启 Pages 后即可发布。
 
 上面的数字来自仓库自带的 `examples/sample_input.txt`，用下面的命令可复现：
 

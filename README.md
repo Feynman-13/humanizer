@@ -15,10 +15,13 @@ OpenAI-compatible backend handles the cases a rule engine cannot reach.
 risk 50.0 -> 10.4   |   perplexity 0.75 -> 1.00   |   burstiness 0.16 -> 0.75
 ```
 
+![Animated writing replay showcase](showcase/preview.gif)
+
 A self-contained visual showcase lives in
 [`showcase/index.html`](showcase/index.html) — open it directly in a browser,
 no server needed. Its animation is driven by a real compiled replay script;
-regenerate it with `python showcase/build_showcase.py`.
+regenerate it with `python showcase/build_showcase.py`. The [`docs/`](docs/index.html)
+copy is the source for the GitHub Pages deployment once Pages is enabled.
 
 Those numbers come from the bundled `examples/sample_input.txt` and the tool's
 own four-signal heuristic. They are reproducible with `--seed 7`:

@@ -62,12 +62,18 @@ def main() -> None:
         raise SystemExit("template is missing the demo data token")
     html = template.replace(token, "const DEMO = " + data + ";")
     (HERE / "index.html").write_text(html, encoding="utf-8")
+
+    # GitHub Pages serves the static site from /docs on the main branch.
+    docs = HERE.parent / "docs"
+    docs.mkdir(exist_ok=True)
+    (docs / "index.html").write_text(html, encoding="utf-8")
+
     (HERE / "demo-script.json").write_text(
         json.dumps(demo, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(
-        f"built showcase/index.html: {len(demo['actions'])} actions, "
-        f"{demo['total'] / 1000:.1f}s timeline"
+        f"built showcase/index.html and docs/index.html: "
+        f"{len(demo['actions'])} actions, {demo['total'] / 1000:.1f}s timeline"
     )
 
 
