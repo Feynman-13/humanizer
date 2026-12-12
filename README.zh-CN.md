@@ -22,7 +22,7 @@ python -m humanizer examples/sample_input.txt --seed 7 --intensity 0.85
 - **保护段落**：行内代码、代码块、Markdown 链接、HTML 标签和裸 URL 先遮罩，改完逐字节还原。
 - **可测量**：每次运行都输出改写前后的风险分、困惑度代理、句长突发性和编辑明细；`--json` 输出结构化报告。
 - **可复现**：`--seed` 固定结果；不给种子则每次重新抽样。
-- **可读**：纯函数、类型化数据类、小模块、24 个单元测试；核心变换都有说明“为什么”的注释。
+- **可读**：纯函数、类型化数据类、小模块、33 个单元测试；核心变换都有说明“为什么”的注释。
 - **零强制依赖**：仅用标准库，Python 3.10+。
 
 ## 安装
@@ -123,6 +123,55 @@ python -m humanizer essay.txt --llm --base-url http://localhost:11434/v1 --model
 ```
 
 只使用标准库 `urllib.request`；`humanizer/llm.py` 里的系统提示要求模型保留事实和技术术语，同时打破句长的均匀性。凭据缺失时抛出明确的 `RuntimeError`，本地引擎仍是默认选项。
+
+## 写作回放伪造（writing replay）
+
+上面的改写器改的是**结果**。这个工具改的是**过程**：它把一篇成稿像人一样逐字敲进 Word——按思路分段、在段落边界停顿、碰到数字犹豫、偶尔打错再退格改掉——于是按键时间线和 OBS 录屏里呈现的是正常的真人码字过程，而不是一次粘贴。
+
+```bash
+pip install -e '.[replay]'          # pyautogui + websocket-client
+```
+
+三步流程：先编译，再审阅，最后执行。
+
+```bash
+# 1. 看模拟思考过程和带时间的回放时间线
+python -m humanizer.replay essay.txt --thoughts --dry-run
+
+# 2. 编译成可复现的脚本落到磁盘
+python -m humanizer.replay essay.txt -o replay.json --seed 7 --speed 1.1
+
+# 3. 把光标放进 Word，执行；--obs 同时控制录屏
+python -m humanizer.replay --from-script replay.json --focus-title "Word" --obs
+```
+
+| 参数 | 默认 | 说明 |
+| --- | --- | --- |
+| `--llm` | 关闭 | 用 OpenAI 兼容模型分析思考过程 |
+| `--model`, `--base-url` | 服务商默认 | `--llm` 的模型端点 |
+| `--seed` | 随机 | 复现完全相同的停顿、打错与更正 |
+| `--speed` | `1.0` | 全局时间倍率，`1.3` 表示快 30% |
+| `--thoughts` | 关闭 | 打印每条模拟思考、犹豫分和文本片段 |
+| `--dry-run` | 关闭 | 只渲染时间线，不发送按键 |
+| `-o, --output` | — | 把编译好的脚本存成 JSON |
+| `--from-script` | — | 执行已保存的脚本，不再重新规划 |
+| `--obs` | 关闭 | 在回放前后启动/停止 OBS 录制 |
+| `--obs-url`, `--obs-password` | `ws://localhost:4455`、`OBS_WS_PASSWORD` | OBS WebSocket v5 凭据 |
+| `--focus-title` | — | 打字前按标题子串激活窗口 |
+| `--countdown` | `3.0` | 开始打字前的等待秒数 |
+
+**时间模型。** 文档按段落、句子、从句边界切成思考单元，每个单元带认知标签和犹豫分；停顿从偏态区间抽取——从句 280–820 ms、句子 720–2200 ms、段落 2–6.2 s——再乘以犹豫系数。击键间隔：小写字母约 95 ms、大写 135 ms、标点 175 ms，叠加对数正态抖动；`th`、`he` 这类常见二元组快约 22%。大约每八个从句有一个真实更正：打错一个字母（漏掉或重复），约 420 ms 后“发现”，退格删掉再重打。编译后的脚本记录每一次按键及其延迟，`--dry-run` 显示的就是录屏会包含的全部内容。
+
+开 `--llm` 时，模型返回 JSON 思考流，各片段必须逐字节拼回原文；响应无效或不可用时回退到本地启发式。OBS 控制走 WebSocket v5 的 `StartRecord`/`StopRecord`，需要 `websocket-client` 和已开启 WebSocket 的 OBS。
+
+```python
+from humanizer.replay import plan_thinking, compile_script, execute
+
+text = open("essay.txt", encoding="utf-8").read()
+plan = plan_thinking(text, use_llm=True)
+replay = compile_script(text, plan, seed=7)
+execute(replay, dry_run=True)   # 去掉 dry_run 就真正开始打字
+```
 
 ## 边界
 

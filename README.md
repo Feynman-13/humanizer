@@ -40,7 +40,7 @@ This one is built differently:
   data as machine-readable output.
 - **Deterministic on request.** Pass `--seed` for a reproducible result; leave
   it off for a fresh draw each run.
-- **Auditable.** Pure functions, typed data classes, small modules, 24 unit
+- **Auditable.** Pure functions, typed data classes, small modules, 33 unit
   tests. Every core transform carries a comment explaining *why* it exists.
 - **Zero mandatory dependencies.** Standard library only. Python 3.10+.
 
@@ -165,6 +165,73 @@ Only `urllib.request` from the standard library is used. The system prompt in
 `humanizer/llm.py` asks the model to preserve facts and technical terms while
 breaking sentence-length uniformity. Missing credentials raise a clear
 `RuntimeError`; the local engine remains the default.
+
+## Writing-replay forger
+
+The text rewriter above changes the *product*. This tool changes the *process*:
+it types a finished document into Word the way a person would — thinking in
+chunks, stalling at paragraph boundaries, hesitating over exact figures, making
+an occasional typo and backspacing it — so a keystroke timeline or an OBS
+recording shows ordinary human composition instead of a paste.
+
+```bash
+pip install -e '.[replay]'          # pyautogui + websocket-client
+```
+
+A sample document is at `examples/replay_demo.txt`. Three-step workflow: compile
+once, review it, then run it:
+
+```bash
+# 1. see the simulated thinking process and the timed timeline
+python -m humanizer.replay essay.txt --thoughts --dry-run
+
+# 2. compile a reproducible script to disk
+python -m humanizer.replay essay.txt -o replay.json --seed 7 --speed 1.1
+
+# 3. put the cursor in Word, then execute; --obs drives the recorder too
+python -m humanizer.replay --from-script replay.json --focus-title "Word" --obs
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--llm` | off | analyse the thinking process with an OpenAI-compatible model |
+| `--model`, `--base-url` | provider default | model endpoint for `--llm` |
+| `--seed` | random | reproduce the exact pauses, typos and corrections |
+| `--speed` | `1.0` | global time multiplier; `1.3` is 30% faster |
+| `--thoughts` | off | print each simulated thought, hesitation score and span |
+| `--dry-run` | off | render the timeline without sending keystrokes |
+| `-o, --output` | — | save the compiled script as JSON |
+| `--from-script` | — | execute a saved script instead of planning again |
+| `--obs` | off | start/stop OBS recording around the replay |
+| `--obs-url`, `--obs-password` | `ws://localhost:4455`, `OBS_WS_PASSWORD` | OBS WebSocket v5 credentials |
+| `--focus-title` | — | raise a window by title substring before typing |
+| `--countdown` | `3.0` | seconds before typing starts |
+
+**How the timing works.** The document is split into thought units at
+paragraph, sentence and clause boundaries. Each unit gets a cognitive label
+and a hesitation score; the model draws a pause from a skewed range — clause
+280–820 ms, sentence 720–2200 ms, paragraph 2–6.2 s — scaled by hesitation.
+Keystroke intervals average ~95 ms for a lowercase letter, 135 ms for a capital
+and 175 ms for punctuation, with log-normal jitter; common bigrams like `th`
+and `he` run about 22% faster. About one clause in eight gets a real correction:
+a dropped or doubled letter is typed, noticed after ~420 ms, erased with a run
+of backspaces, then retyped. The compiled script records every keystroke and
+its delay, so `--dry-run` shows exactly what a recording would contain.
+
+With `--llm`, the model returns a JSON thought stream whose spans must
+reconstruct the input byte-for-byte; an invalid or unavailable model response
+falls back to the local heuristic. OBS control uses its WebSocket v5
+`StartRecord`/`StopRecord` requests and needs `websocket-client` plus a running
+OBS with WebSocket enabled.
+
+```python
+from humanizer.replay import plan_thinking, compile_script, execute
+
+text = open("essay.txt", encoding="utf-8").read()
+plan = plan_thinking(text, use_llm=True)
+replay = compile_script(text, plan, seed=7)
+execute(replay, dry_run=True)   # drop dry_run to type for real
+```
 
 ## Honest limits
 

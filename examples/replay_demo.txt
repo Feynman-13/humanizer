@@ -1,0 +1,3 @@
+The result was unexpected. We ran the test again, and the numbers held.
+
+Maybe the model was right after all? The figure is 47.2 percent, not 42.0. That changes how we read the earlier chart, and it changes the conclusion too. I want to check one more batch before I say anything definitive about it.

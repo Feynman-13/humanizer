@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-humanizer"
-version = "0.2.0"
-description = "Detection-aware AI text humanizer. Rewrites machine prose into natural human writing."
+version = "0.3.0"
+description = "Detection-aware AI text humanizer. Rewrites machine prose into natural human writing, with a writing-replay forger."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -16,6 +16,8 @@ keywords = [
     "perplexity",
     "burstiness",
     "nlp",
+    "writing-replay",
+    "keystroke-dynamics",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -33,13 +35,15 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+replay = ["pyautogui>=0.9.54", "websocket-client>=1.7"]
 
 [project.urls]
-Homepage = "https://github.com/ai-humanizer/ai-humanizer"
-Issues = "https://github.com/ai-humanizer/ai-humanizer/issues"
+Homepage = "https://github.com/Feynman-13/humanizer"
+Issues = "https://github.com/Feynman-13/humanizer/issues"
 
 [project.scripts]
 humanize = "humanizer.cli:main"
+humanizer-replay = "humanizer.replay.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["humanizer*"]
