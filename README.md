@@ -230,10 +230,14 @@ between keystrokes. Analysis and OBS connection also run off the UI thread, so
 an LLM timeout or an unreachable OBS cannot freeze the window. Editing the
 source or changing seed/speed/OBS marks the script stale: click **Analyze /
 compile** again before replaying. Non-ASCII text is pasted via the clipboard,
-since `pyautogui.write()` only handles keyboard characters.
+since `pyautogui.write()` only handles keyboard characters. Loading a saved
+script restores its speed and OBS toggle; on the CLI, `--from-script --speed`
+rescales a saved timeline and `--from-script --obs` inserts record controls when
+the saved script has none.
 
 **How the timing works.** The document is split into thought units at
-paragraph, sentence and clause boundaries. Each unit gets a cognitive label
+paragraph, sentence and clause boundaries — Chinese and Japanese punctuation
+splits without requiring a following space. Each unit gets a cognitive label
 and a hesitation score; the model draws a pause from a skewed range — clause
 280–820 ms, sentence 720–2200 ms, paragraph 2–6.2 s — scaled by hesitation.
 Keystroke intervals average ~95 ms for a lowercase letter, 135 ms for a capital
@@ -284,7 +288,7 @@ humanizer/
   detector.py     simulated detector profiles
   llm.py          optional OpenAI-compatible backend
   cli.py          argument parsing, reports, batch mode
-tests/            47 unittest cases
+tests/            61 unittest cases
 examples/         sample input and recorded before/after output
 ```
 
@@ -292,7 +296,7 @@ examples/         sample input and recorded before/after output
 
 ```bash
 python -m unittest discover -s tests -v
-# 53 tests, ~0.4 s, no network, no API key
+# 61 tests, ~0.4 s, no network, no API key
 ```
 
 ## License

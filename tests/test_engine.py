@@ -55,6 +55,16 @@ class TestEngine(unittest.TestCase):
         )
         self.assertIn("PROD-4471", humanize(text, cfg).text)
 
+    def test_nested_placeholders_are_restored(self) -> None:
+        text = "Additionally, `code` and H0 are untouched."
+        cfg = HumanizeConfig(
+            intensity=1.0, opinions=False, protected_patterns=[r"H\d+"]
+        )
+        out = humanize(text, cfg).text
+        self.assertIn("`code`", out)
+        self.assertIn("H0", out)
+        self.assertNotIn("\x00", out)
+
     def test_detector_estimates_are_bounded(self) -> None:
         estimates = simulate_detectors(humanize(AI_TEXT).text)
         self.assertEqual(len(estimates), 3)

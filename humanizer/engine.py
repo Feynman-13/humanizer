@@ -65,8 +65,13 @@ def _protect(text: str, config: HumanizeConfig) -> tuple[str, dict[str, str]]:
 
 
 def _restore(text: str, store: dict[str, str]) -> str:
-    """Put protected spans back in place."""
-    for token, original in store.items():
+    """Put protected spans back in place, innermost token first.
+
+    A later custom pattern can match the digits inside an earlier placeholder,
+    nesting one token inside another. Restoring in creation order would strand
+    the inner token; reverse order peels them apart correctly.
+    """
+    for token, original in reversed(list(store.items())):
         text = text.replace(token, original)
     return text
 

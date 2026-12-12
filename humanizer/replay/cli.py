@@ -32,8 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--seed", type=int, help="seed for reproducible timing")
     parser.add_argument(
-        "--speed", type=float, default=1.0,
-        help="speed multiplier; >1 is faster (default: 1.0)",
+        "--speed", type=float, default=None,
+        help="speed multiplier; >1 is faster (default: 1.0; rescales --from-script)",
     )
     parser.add_argument(
         "--llm", action="store_true",
@@ -86,10 +86,18 @@ def _print_thoughts(plan) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _force_utf8()
+    if args.speed is not None and args.speed <= 0:
+        print("error: --speed must be greater than zero", file=sys.stderr)
+        return 2
+    speed = args.speed if args.speed is not None else 1.0
 
     try:
         if args.from_script:
             replay = script_mod.load_script(args.from_script)
+            if args.speed is not None and abs(replay.speed - speed) > 1e-6:
+                replay = script_mod.respeed_script(replay, speed)
+            if args.obs:
+                replay = script_mod.with_record_controls(replay)
         else:
             text = Path(args.input).read_text(encoding="utf-8") if args.input else sys.stdin.read()
             if not text.strip():
@@ -103,7 +111,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 base_url=args.base_url,
             )
             replay = script_mod.compile_script(
-                text, plan, seed=args.seed, speed=args.speed, with_obs=args.obs
+                text, plan, seed=args.seed, speed=speed, with_obs=args.obs
             )
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)

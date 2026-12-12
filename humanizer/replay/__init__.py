@@ -14,7 +14,10 @@ from .driver import execute, format_timeline
 from .models import Action, ReplayScript, Stroke, ThinkingPlan, Thought
 from .obsctl import ObsController
 from .planner import heuristic_plan, llm_plan, plan_thinking
-from .script import compile_script, load_script, save_script, simulate_typing
+from .script import (
+    compile_script, load_script, respeed_script, save_script, simulate_typing,
+    with_record_controls,
+)
 
 __all__ = [
     "Action",
@@ -31,6 +34,8 @@ __all__ = [
     "load_script",
     "main",
     "plan_thinking",
+    "respeed_script",
     "save_script",
     "simulate_typing",
+    "with_record_controls",
 ]

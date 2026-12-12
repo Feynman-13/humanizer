@@ -28,8 +28,10 @@ if TYPE_CHECKING:
     pass
 
 _PARA_RE = re.compile(r"\n[ \t]*\n+")
-_SENT_RE = re.compile(r"(?<=[.!?。！？])[ \t]+")
-_CLAUSE_RE = re.compile(r"(?<=[,;:，；：])[ \t]+|\s+—\s+")
+# CJK punctuation does not need a following space, so allow a zero-width break
+# after it. The separator (when there is one) stays with the following span.
+_SENT_RE = re.compile(r"(?<=[.!?。！？])[ \t]+|(?<=[。！？])")
+_CLAUSE_RE = re.compile(r"(?<=[,;:，；：])[ \t]+|(?<=[，；：])|\s+—\s+")
 
 _HEDGES = ("maybe", "perhaps", "might", "seem", "arguably", "likely", "roughly")
 _OPENERS = (
@@ -82,7 +84,7 @@ def _split_keep(text: str, pattern: re.Pattern[str]) -> list[str]:
 
 def _intent(pi: int, si: int, ci: int, clause: str, rng: random.Random) -> str:
     low = clause.lower()
-    if "?" in clause:
+    if "?" in clause or "？" in clause:
         return "work out the question I actually want to ask"
     if any(h in low for h in _HEDGES):
         return "soften the claim so it sounds considered"
@@ -113,12 +115,17 @@ def heuristic_plan(text: str, seed: int | None = None) -> ThinkingPlan:
     thoughts: list[Thought] = []
     for pi, para in enumerate(_split_keep(text, _PARA_RE)):
         for si, sent in enumerate(_split_keep(para, _SENT_RE)):
-            for ci, clause in enumerate(_split_keep(sent, _CLAUSE_RE)):
+            clauses = _split_keep(sent, _CLAUSE_RE)
+            for ci, clause in enumerate(clauses):
                 boundary: Boundary = "continuation"
                 if ci == 0:
                     boundary = "paragraph" if si == 0 else "sentence"
-                elif clause.lstrip().startswith((",", ";", ":", "，", "；", "：", "—")):
-                    boundary = "clause"
+                else:
+                    previous = clauses[ci - 1].rstrip()
+                    # A comma stays with the span before it; an em dash is
+                    # swallowed by the separator and reappears here.
+                    if previous.endswith((",", ";", ":", "，", "；", "：")) or clause.lstrip().startswith("—"):
+                        boundary = "clause"
                 words = len(clause.split())
                 revise = words >= 3 and rng.random() < 0.12
                 thoughts.append(

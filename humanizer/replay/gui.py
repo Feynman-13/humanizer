@@ -397,6 +397,8 @@ class ReplayApp(ttk.Frame):
         if loaded.seed is not None:
             self.seed.set(str(loaded.seed))
         self.speed.set(loaded.speed)
+        self.with_obs.set(any(a.kind == "control" for a in loaded.actions))
+        self.use_llm.set(loaded.plan.source == "llm")
         self.playhead_ms = 0
         self._refresh()
         self.status.set(f"loaded {path}")
@@ -573,7 +575,7 @@ class ReplayApp(ttk.Frame):
                     index = event[1]
                     self.active_index = index
                     if 0 <= index < len(self.segments):
-                        self.playhead_ms = self.segments[index].end_ms
+                        self.playhead_ms = self.segments[index].start_ms
                     self.status.set(f"{index + 1}/{len(self.script.actions)}  {event[2].label[:52]}")
                     self._draw_playhead()
                 elif event[0] == "status":
@@ -583,6 +585,11 @@ class ReplayApp(ttk.Frame):
                     self.status.set("failed")
                 elif event[0] == "plan":
                     text, plan, script = event[1], event[2], event[3]
+                    if self.text.get("1.0", "end-1c") != text:
+                        self.analyzing = False
+                        self.analyze_btn.configure(state="normal")
+                        self.status.set("source changed during analysis — run Analyze again")
+                        continue
                     self._source_text = text
                     self.plan = plan
                     self.script = script

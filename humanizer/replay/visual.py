@@ -50,24 +50,22 @@ def action_duration_ms(action) -> int:
 def layout(script: ReplayScript, width: float) -> list[Segment]:
     """Scale every action into a horizontal strip of exactly *width* pixels.
 
-    Zero-length OBS controls get one weight unit, so they stay clickable
-    instead of collapsing to a hairline next to a 6-second paragraph pause.
+    Segment positions are linear in elapsed time so the playhead, the time
+    ruler and the segments always agree. Zero-length OBS controls still get a
+    minimum painted width in the widget; they take no time on the ruler.
     """
     if width <= 0:
         return []
     durations = [action_duration_ms(a) for a in script.actions]
-    weights = [max(d, 1) for d in durations]
-    total_weight = sum(weights)
-    if not total_weight:
+    total = sum(durations)
+    if total <= 0:
         return []
 
     segments: list[Segment] = []
     x = 0.0
     elapsed = 0
-    for index, (action, duration, weight) in enumerate(
-        zip(script.actions, durations, weights)
-    ):
-        seg_width = weight / total_weight * width
+    for index, (action, duration) in enumerate(zip(script.actions, durations)):
+        seg_width = duration / total * width
         segments.append(
             Segment(
                 index=index,

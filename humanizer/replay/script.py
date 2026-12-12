@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import random
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from . import timing
@@ -156,6 +156,43 @@ def load_script(path: str | Path) -> ReplayScript:
     return ReplayScript(
         tuple(actions), plan, data.get("seed"), float(data.get("speed", 1.0))
     )
+
+
+def respeed_script(script: ReplayScript, speed: float) -> ReplayScript:
+    """Retarget a compiled script to another speed without re-planning.
+
+    Delays were divided by the original speed when the script was compiled, so
+    scaling by ``old / new`` preserves the whole timeline shape. Backspace and
+    reaction bumps scale with everything else.
+    """
+    factor = script.speed / max(0.1, float(speed))
+    scale = lambda value: int(max(1, round(value * factor))) if value else 0
+    actions = [
+        replace(
+            action,
+            strokes=tuple(
+                Stroke(stroke.key, scale(stroke.delay_ms))
+                for stroke in action.strokes
+            ),
+            pause_ms=scale(action.pause_ms),
+        )
+        for action in script.actions
+    ]
+    return replace(script, actions=tuple(actions), speed=float(speed))
+
+
+def with_record_controls(script: ReplayScript) -> ReplayScript:
+    """Ensure a loaded script has OBS start/stop beats at its two ends."""
+    starts = any(a.kind == "control" and a.control == "record.start" for a in script.actions)
+    stops = any(a.kind == "control" and a.control == "record.stop" for a in script.actions)
+    if starts and stops:
+        return script
+    actions = list(script.actions)
+    if not stops:
+        actions.append(Action("control", "stop OBS recording", control="record.stop"))
+    if not starts:
+        actions.insert(0, Action("control", "start OBS recording", control="record.start"))
+    return replace(script, actions=tuple(actions))
 
 
 def simulate_typing(script: ReplayScript) -> str:
