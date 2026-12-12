@@ -10,6 +10,7 @@ keyboard, which is how the script is reviewed before a run.
 from __future__ import annotations
 
 import sys
+import threading
 import time
 from collections.abc import Callable
 
@@ -85,6 +86,16 @@ class ObsHook:
         raise NotImplementedError
 
 
+def _wait(seconds: float, stop_event: threading.Event | None) -> bool:
+    """Sleep in small slices so a stop request lands between keys, not after."""
+    if seconds <= 0:
+        return stop_event is None or not stop_event.is_set()
+    if stop_event is None:
+        time.sleep(seconds)
+        return False
+    return stop_event.wait(seconds)
+
+
 def execute(
     script: ReplayScript,
     *,
@@ -93,18 +104,27 @@ def execute(
     dry_run: bool = False,
     obs: ObsHook | None = None,
     on_action: Callable[[int, Action], None] | None = None,
+    stop_event: threading.Event | None = None,
 ) -> None:
     """Walk the script in order, sleeping and sending each keystroke."""
+    def stopped() -> bool:
+        return stop_event is not None and stop_event.is_set()
+
     if not dry_run and focus_title:
         if not focus_window(focus_title):
             print(f"warn: no window matched '{focus_title}'", file=sys.stderr)
 
     if not dry_run and countdown > 0:
         for remaining in range(int(countdown), 0, -1):
+            if stopped():
+                return
             print(f"starting in {remaining}...", file=sys.stderr)
-            time.sleep(1)
+            if _wait(1.0, stop_event):
+                return
 
     for index, action in enumerate(script.actions):
+        if stopped():
+            return
         if on_action:
             on_action(index, action)
         if action.kind == "control":
@@ -115,12 +135,14 @@ def execute(
                     obs.stop()
             continue
         if action.kind == "pause":
-            if not dry_run and action.pause_ms:
-                time.sleep(action.pause_ms / 1000.0)
+            if not dry_run and _wait(action.pause_ms / 1000.0, stop_event):
+                return
             continue
         for stroke in action.strokes:
-            if not dry_run and stroke.delay_ms:
-                time.sleep(stroke.delay_ms / 1000.0)
+            if stopped():
+                return
+            if not dry_run and _wait(stroke.delay_ms / 1000.0, stop_event):
+                return
             if not dry_run:
                 _send(stroke.key)
 

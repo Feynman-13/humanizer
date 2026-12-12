@@ -40,7 +40,7 @@ This one is built differently:
   data as machine-readable output.
 - **Deterministic on request.** Pass `--seed` for a reproducible result; leave
   it off for a fresh draw each run.
-- **Auditable.** Pure functions, typed data classes, small modules, 33 unit
+- **Auditable.** Pure functions, typed data classes, small modules, 41 unit
   tests. Every core transform carries a comment explaining *why* it exists.
 - **Zero mandatory dependencies.** Standard library only. Python 3.10+.
 
@@ -206,6 +206,26 @@ python -m humanizer.replay --from-script replay.json --focus-title "Word" --obs
 | `--obs-url`, `--obs-password` | `ws://localhost:4455`, `OBS_WS_PASSWORD` | OBS WebSocket v5 credentials |
 | `--focus-title` | — | raise a window by title substring before typing |
 | `--countdown` | `3.0` | seconds before typing starts |
+
+### Visual editor
+
+The same engine has a Tkinter desktop editor — source text, thought stream,
+timeline and replay controls in one window:
+
+```bash
+humanizer-replay-gui                        # installed entry point
+python -m humanizer.replay.gui --text essay.txt
+```
+
+The left pane edits the document, seed, speed, AI-thinking toggle, Word window
+title and OBS connection. **Analyze / compile** rebuilds the plan; the thought
+table lists every simulated cognitive unit, and double-clicking a row edits its
+hesitation coefficient before recompiling. The right pane draws the timeline:
+orange = hesitation, blue = typing burst, green = OBS control. Its ruler is
+calibrated in seconds, the coloured strip is click-to-seek, and the red playhead
+tracks the active beat during a run. **Preview timeline** sends no keystrokes;
+**Start replay** sends real ones on a worker thread and **Stop** interrupts
+between keystrokes.
 
 **How the timing works.** The document is split into thought units at
 paragraph, sentence and clause boundaries. Each unit gets a cognitive label

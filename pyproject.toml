@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-humanizer"
-version = "0.3.0"
+version = "0.4.0"
 description = "Detection-aware AI text humanizer. Rewrites machine prose into natural human writing, with a writing-replay forger."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -44,6 +44,7 @@ Issues = "https://github.com/Feynman-13/humanizer/issues"
 [project.scripts]
 humanize = "humanizer.cli:main"
 humanizer-replay = "humanizer.replay.cli:main"
+humanizer-replay-gui = "humanizer.replay.gui:main"
 
 [tool.setuptools.packages.find]
 include = ["humanizer*"]
