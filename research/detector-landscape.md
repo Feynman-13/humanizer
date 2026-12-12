@@ -14,14 +14,15 @@
 | 工具 | 定位 | 公开可查的技术信号 |
 |---|---|---|
 | GPTZero 5.0 | 教育 + 通用，20M+ 用户 | 深度学习分类器；专利 US20260023791A1（多类别：mixed AI writing、humanized text）；2023 perplexity → deep learning → Advanced Scan → mixed class → AI-paraphrased class → polished class 的演进；9 个第三方基准 SOTA |
-| Turnitin | 学术作业主战场 | 官方博客与文档被 CloudFront 403 阻断，本次无法直接抓取；公开报道显示其 2023 起提供 AI 写作检测并与写作过程结合 |
+| Turnitin AI Detection | 学术作业主战场 | 嵌入 Similarity Report，句子级高亮 + 文档级 AI 占比；官方中文页称用 GPT-3 等模型构建的检测器，论文分析为 BERT+CNN 深度学习路线；**无水印表述**，属分类器 + 句子级概率聚合。98% 客户启用，累计 1.3 亿篇、350 万篇被判 ≥80% AI（截至 2023-10-27） |
 | Originality.ai | 内容/SEO、出版 | 明确“Trained on Adversarial Data”：持续用 Quillbot、Grammarly 等改写工具产出训练；Chrome 扩展提供 writing replay 证明作者身份；支持 GPT-6 Astra、Claude Fable 5、Gemini 3、Kimi K3、DeepSeek V4 |
 | Pangram 4 | 深度学习检测器（API/研究） | arXiv:2607.27183：AUROC 0.9916、FPR 0.0041%、FNR 0.3396%；OOD 泛化、对抗鲁棒、细粒度编辑与混合 AI-人类共著检测、边界检测 |
+| Copyleaks | 企业/教育 | 2015 年起，30+ 语言；官方口径为 ML 分析词汇/句法/语义模式、句子级标注，属语义+句法特征分类器；无公开论文、架构、阈值，缺第三方量化验证（官网被 Cloudflare 403，仅得摘要） |
+| Grammarly AI Detector | 免费通用 | 输出“X% 文本看似 AI 生成”及 “Resembles AI text” 子分；仅称“经训练识别 AI 文本”，监督分类器路线，未披露结构/阈值/水印，无公开误报率 |
 | Winston AI | 教育/内容 | 官网本次抓取超时，未取得可引用的一手技术细节 |
 | ZeroGPT | 免费在线检测 | 官网可访问但正文抓取被截断；无一手技术白皮书可引用 |
-| Copyleaks | 企业/教育 | 本次未取得一手技术文档 |
 
-> ⚠️ Winston / ZeroGPT / Copyleaks 的一手资料本次未拿到，下面的原理分析基于已抓到的 GPTZero、Originality.ai、Pangram 与学术论文，不编造这三家的内部实现。
+> ⚠️ Winston / ZeroGPT 的一手资料本次未拿到；Copyleaks / Grammarly / Turnitin 的参数以厂商自述为主，未经独立验证。下面的原理分析基于已抓到的一手页面与学术论文，不编造这些工具的内部实现。
 
 ## 3. 检测原理 taxonomy
 
@@ -35,7 +36,7 @@
 
 GPTZero 5、Pangram 4、Originality.ai 均为这一类。训练数据包括人类文本、AI 文本、以及专门的 humanized/edited/mixed 类别。检测器输出的是概率与类别，而不是简单阈值。
 
-- GPTZero 的分类演进直接把 “AI paraphrased class” 和 “polished class” 作为独立类别，就是为了吸收改写和润色。
+- GPTZero 的分类演进直接把 “AI paraphrased class” 和 “polished class” 作为独立类别，就是为了吸收改写和润色。其 API 输出为三级：`document_classification`（HUMAN_ONLY / MIXED / AI_ONLY）、`class_probabilities`、`confidence_category`（high/medium/low）；官方说明为 token 化 → 模型输出写作风格“指纹”数值 → 与人类/AI 分布比较 → 决策边界，并明示优先压低误报（宁可漏检不冤枉学生）。2026 的 5.0 论文（arXiv:2602.13042，作者多为员工）称采用层次化多任务架构，11 个第三方基准/18 领域 SOTA。
 - Pangram 4 强调 mixed co-authored text 与 boundary detection：能指出文本中哪一段是 AI 写的，而不是全篇一刀切。
 - Originality.ai 用对抗数据持续训练，明确点名 Quillbot / Grammarly。
 
@@ -70,7 +71,9 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 
 解读：**规则级 humanizer（同义词、填充词、句式扰动）对 GPTZero 5.0 基本无效**；唯一显著弱点是短文本（<50 词 83.08% recall，即约 17% 漏检）和“人类文本被 AI 轻度编辑”的边界情形。GPTZero 官网首页直接写 “Built to catch humanized text — Run it through a humanizer. It still gets caught.”
 
-注意：GPTZero 未发表同行评审论文；上述数字来自厂商自己的 model card，应视为厂商宣称的上限而非独立验证。
+注意：GPTZero 的 5.0 论文 arXiv:2602.13042 作者多为公司员工，非独立同行评审；上述数字来自厂商自己的 model card，应视为厂商宣称值而非独立验证。厂商自报的另两组数字：high confidence 时人类 99.1% 判人类、AI 98.4% 判 AI；Human reviews FPR 0.00，而 HC3 0.09、RADAR 21.44、Binoculars 2.77、Fast-DetectGPT 19.13（跨基准 FPR 波动极大）。官方承认准确率“文档 > 段落 > 句子”、主要训练于成人英文散文、重度改写文本不在训练分布。
+
+**非母语误报（最强独立实测）**：Liang et al., Patterns 2023（arXiv:2304.02819），7 款检测器、91 篇 TOEFL + 88 篇美国八年级作文：非母语平均 FPR **61.22%**，19.78% 被全部检测器一致误判、97.80% 至少被一款误判；被一致误判文本困惑度显著更低（P=9.74e-5）。用提示词令文本“更像母语者”后 FPR 降至 11.77%（P=9.36e-5）；反向提示使八年级作文误判从 5.19% 升到 56.65%。这证明检测器底层仍依赖“低困惑度≈AI”的偏差，且不因产品化而消失。
 
 ### 4.2 学术界基准
 
@@ -94,7 +97,8 @@ Originality.ai 的 Chrome 扩展提供 writing replay，把“这段文字是怎
 ### 5.1 文本层：改写与统计整形
 
 - **神经复述（DIPPER 类）**：用另一个 LLM 做语义保持重写。实测把 DetectGPT 从 70.3% 打到 4.6%（1% FPR）。代价是需要一个独立模型，且 GPTZero 5 / Pangram 4 这类专门训练过 humanized class 的检测器能把召回拉回 78–98%。
-- **递归复述**：对同一段文本做 2–5 轮改写，每轮都改变 token 分布但不改变语义。arXiv:2303.11156 证明检测率单调下降而文本质量只轻微下降。这是对抗监督分类器最实用的通用手段。
+- **递归复述**：对同一段文本做 2–5 轮改写，每轮都改变 token 分布但不改变语义。arXiv:2303.11156 的实测（DIPPER / LLaMA-2-7B-Chat）：水印 TPR@1%FPR 从 99.3% 降到 9.7%（困惑度仅 +2.2），DetectGPT AUROC 96.5%→25.2%，OpenAI RoBERTa 检测器 100%→60%，检索式检测 100%→<60%；论文还能反向制造“看似 AI”的人类文本。这是目前证据最强的通用绕过手段。
+- **语域提示（prompt steering）**：生成时直接要求“更像母语者 / 更文学化 / 更技术化”即可改变检测分布——Liang et al. 的实验中，这一句提示把非母语 FPR 从 61.22% 压到 11.77%，反向提示把八年级作文误判从 5.19% 推到 56.65%。说明检测器对“写作风格语域”高度敏感，生成端控制比事后改写更省力。
 - **采样参数控制**：低温/低熵采样、重复惩罚、top-p 调整能从生成端改变统计指纹，比事后改写更接近人类分布。
 - **困惑度-突发性整形**：刻意混合长短句、插入不规则标点、局部提高用词稀有度。对纯 PPL 检测器有效，但对深度分类器无效（GPTZero 5 已把 polished class 单独建模）。本地 `ai-humanizer` 就是这个层级的实现，定位应是“低门槛基线”，不是“绕过方案”。
 - **同形字 / 字符级扰动**：用 Unicode 相似字符替换（如拉丁 a → 西里尔 а）、插入零宽字符、故意错字。EMNLP 2024 的 4070 组攻击里同形字最强；NDSS 2026（[2509.09112](https://arxiv.org/abs/2509.09112)）用遗传算法引导黑盒字符扰动去除水印。副作用：肉眼可读但复制粘贴、搜索、TTS 可能异常，且 GPTZero MELD 数据集已包含 Homoglyph 攻击、召回 100%。
@@ -139,7 +143,8 @@ Pangram 4 能定位 AI 段落边界。对抗思路是把 AI 生成内容拆散�
 
 **厂商一手资料**
 
-- GPTZero 官网 <https://gptzero.me/>；5.0 发布博客 <https://gptzero.me/news/introducing-gptzero-5/>；5.0 model card <https://gptzero.me/research/gptzero-5>
+- GPTZero 官网 <https://gptzero.me/>；5.0 发布博客 <https://gptzero.me/news/introducing-gptzero-5/>；5.0 model card <https://gptzero.me/research/gptzero-5>；5.0 论文 <https://arxiv.org/abs/2602.13042>（作者多为员工，非独立评审）
+- Turnitin AI Detection 官方页与区域站；Copyleaks <https://copyleaks.com/>；Grammarly AI Detector <https://www.grammarly.com/ai-detector>（一手页面部分被 CDN 拦截，仅得摘要）
 - Originality.ai <https://originality.ai/>（含 “Trained on Adversarial Data” 与 writing replay 说明）
 - Pangram 4 技术报告 <https://arxiv.org/abs/2607.27183>
 
@@ -152,4 +157,4 @@ Pangram 4 能定位 AI 段落边界。对抗思路是把 AI 生成内容拆散�
 - 鲁棒检测：NotAI.AI <https://arxiv.org/abs/2603.05617>；REACT <https://arxiv.org/abs/2605.02374>；DEER <https://arxiv.org/abs/2511.01192>
 - 公平性：非母语误判 <https://arxiv.org/abs/2304.02819>；多语言攻击 <https://arxiv.org/abs/2401.07867>
 
-**调研局限**：Winston / ZeroGPT / Copyleaks 的一手技术文档本次未取得；GPTZero 无同行评审论文，其数字为厂商自报；web_search 端点 404，全部论文链接经 arXiv 官方页核验。
+**调研局限**：Winston / ZeroGPT 的一手技术文档本次未取得；Turnitin / Copyleaks / Grammarly 的参数为厂商自述、未独立验证；GPTZero 的论文作者多为员工，其数字为厂商自报；web_search 端点 404，全部论文链接经 arXiv 官方页核验。
