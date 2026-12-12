@@ -1,0 +1,724 @@
+{
+  "text": "Additionally, it is important to note that good writing leaves a trace. However, a replayed keystroke timeline shows real hesitation and correction.",
+  "seed": 7,
+  "speed": 1.0,
+  "total": 19682,
+  "actions": [
+    {
+      "kind": "control",
+      "label": "start OBS recording",
+      "pause": 0,
+      "control": "record.start",
+      "activity": null,
+      "strokes": []
+    },
+    {
+      "kind": "pause",
+      "label": "paragraph — work out how to open without over-explaining",
+      "pause": 2658,
+      "control": null,
+      "activity": null,
+      "strokes": []
+    },
+    {
+      "kind": "type",
+      "label": "work out how to open without over-explaining",
+      "pause": 0,
+      "control": null,
+      "activity": null,
+      "strokes": [
+        [
+          "A",
+          165
+        ],
+        [
+          "d",
+          128
+        ],
+        [
+          "d",
+          126
+        ],
+        [
+          "i",
+          106
+        ],
+        [
+          "t",
+          65
+        ],
+        [
+          "i",
+          76
+        ],
+        [
+          "o",
+          64
+        ],
+        [
+          "n",
+          70
+        ],
+        [
+          "a",
+          81
+        ],
+        [
+          "l",
+          73
+        ],
+        [
+          "l",
+          91
+        ],
+        [
+          "y",
+          107
+        ],
+        [
+          ",",
+          178
+        ]
+      ]
+    },
+    {
+      "kind": "pause",
+      "label": "clause — find the right word for this clause",
+      "pause": 293,
+      "control": null,
+      "activity": null,
+      "strokes": []
+    },
+    {
+      "kind": "type",
+      "label": "find the right word for this clause",
+      "pause": 0,
+      "control": null,
+      "activity": null,
+      "strokes": [
+        [
+          " ",
+          58
+        ],
+        [
+          "i",
+          69
+        ],
+        [
+          "t",
+          61
+        ],
+        [
+          " ",
+          145
+        ],
+        [
+          "i",
+          89
+        ],
+        [
+          "s",
+          82
+        ],
+        [
+          " ",
+          109
+        ],
+        [
+          "i",
+          99
+        ],
+        [
+          "m",
+          101
+        ],
+        [
+          "p",
+          74
+        ],
+        [
+          "o",
+          151
+        ],
+        [
+          "r",
+          83
+        ],
+        [
+          "t",
+          129
+        ],
+        [
+          "a",
+          75
+        ],
+        [
+          "n",
+          56
+        ],
+        [
+          "t",
+          63
+        ],
+        [
+          " ",
+          128
+        ],
+        [
+          "t",
+          109
+        ],
+        [
+          "o",
+          75
+        ],
+        [
+          " ",
+          116
+        ],
+        [
+          "n",
+          67
+        ],
+        [
+          "o",
+          77
+        ],
+        [
+          "t",
+          130
+        ],
+        [
+          "e",
+          55
+        ],
+        [
+          " ",
+          143
+        ],
+        [
+          "t",
+          102
+        ],
+        [
+          "h",
+          45
+        ],
+        [
+          "a",
+          71
+        ],
+        [
+          "t",
+          104
+        ],
+        [
+          " ",
+          72
+        ],
+        [
+          "g",
+          82
+        ],
+        [
+          "o",
+          87
+        ],
+        [
+          "o",
+          70
+        ],
+        [
+          "d",
+          104
+        ],
+        [
+          " ",
+          130
+        ],
+        [
+          "w",
+          58
+        ],
+        [
+          "r",
+          115
+        ],
+        [
+          "i",
+          86
+        ],
+        [
+          "t",
+          93
+        ],
+        [
+          "i",
+          108
+        ],
+        [
+          "n",
+          78
+        ],
+        [
+          "g",
+          73
+        ],
+        [
+          " ",
+          90
+        ],
+        [
+          "l",
+          108
+        ],
+        [
+          "a",
+          75
+        ],
+        [
+          "v",
+          78
+        ],
+        [
+          "e",
+          48
+        ],
+        [
+          "s",
+          52
+        ],
+        [
+          "\b",
+          488
+        ],
+        [
+          "\b",
+          101
+        ],
+        [
+          "\b",
+          41
+        ],
+        [
+          "\b",
+          51
+        ],
+        [
+          "\b",
+          82
+        ],
+        [
+          "l",
+          399
+        ],
+        [
+          "e",
+          83
+        ],
+        [
+          "a",
+          39
+        ],
+        [
+          "v",
+          42
+        ],
+        [
+          "e",
+          78
+        ],
+        [
+          "s",
+          56
+        ],
+        [
+          " ",
+          95
+        ],
+        [
+          "a",
+          121
+        ],
+        [
+          " ",
+          185
+        ],
+        [
+          "t",
+          94
+        ],
+        [
+          "r",
+          97
+        ],
+        [
+          "a",
+          80
+        ],
+        [
+          "c",
+          145
+        ],
+        [
+          "e",
+          84
+        ],
+        [
+          ".",
+          194
+        ]
+      ]
+    },
+    {
+      "kind": "pause",
+      "label": "sentence — check it reads like something I would say",
+      "pause": 899,
+      "control": null,
+      "activity": null,
+      "strokes": []
+    },
+    {
+      "kind": "type",
+      "label": "check it reads like something I would say",
+      "pause": 0,
+      "control": null,
+      "activity": null,
+      "strokes": [
+        [
+          " ",
+          78
+        ],
+        [
+          "H",
+          139
+        ],
+        [
+          "o",
+          82
+        ],
+        [
+          "w",
+          63
+        ],
+        [
+          "e",
+          101
+        ],
+        [
+          "v",
+          136
+        ],
+        [
+          "e",
+          48
+        ],
+        [
+          "r",
+          82
+        ],
+        [
+          ",",
+          138
+        ]
+      ]
+    },
+    {
+      "kind": "pause",
+      "label": "clause — hold the thread across the comma",
+      "pause": 338,
+      "control": null,
+      "activity": null,
+      "strokes": []
+    },
+    {
+      "kind": "type",
+      "label": "hold the thread across the comma",
+      "pause": 0,
+      "control": null,
+      "activity": null,
+      "strokes": [
+        [
+          " ",
+          44
+        ],
+        [
+          "a",
+          146
+        ],
+        [
+          " ",
+          157
+        ],
+        [
+          "r",
+          86
+        ],
+        [
+          "e",
+          77
+        ],
+        [
+          "p",
+          109
+        ],
+        [
+          "l",
+          93
+        ],
+        [
+          "a",
+          127
+        ],
+        [
+          "y",
+          74
+        ],
+        [
+          "e",
+          79
+        ],
+        [
+          "d",
+          96
+        ],
+        [
+          " ",
+          134
+        ],
+        [
+          "k",
+          69
+        ],
+        [
+          "e",
+          120
+        ],
+        [
+          "y",
+          140
+        ],
+        [
+          "s",
+          79
+        ],
+        [
+          "t",
+          46
+        ],
+        [
+          "r",
+          86
+        ],
+        [
+          "o",
+          67
+        ],
+        [
+          "k",
+          82
+        ],
+        [
+          "e",
+          137
+        ],
+        [
+          " ",
+          97
+        ],
+        [
+          "t",
+          131
+        ],
+        [
+          "i",
+          48
+        ],
+        [
+          "m",
+          71
+        ],
+        [
+          "e",
+          85
+        ],
+        [
+          "l",
+          126
+        ],
+        [
+          "i",
+          91
+        ],
+        [
+          "n",
+          78
+        ],
+        [
+          "e",
+          73
+        ],
+        [
+          " ",
+          139
+        ],
+        [
+          "s",
+          107
+        ],
+        [
+          "h",
+          85
+        ],
+        [
+          "o",
+          98
+        ],
+        [
+          "w",
+          107
+        ],
+        [
+          "s",
+          90
+        ],
+        [
+          " ",
+          167
+        ],
+        [
+          "r",
+          107
+        ],
+        [
+          "e",
+          128
+        ],
+        [
+          "a",
+          77
+        ],
+        [
+          "l",
+          62
+        ],
+        [
+          " ",
+          119
+        ],
+        [
+          "h",
+          90
+        ],
+        [
+          "e",
+          92
+        ],
+        [
+          "s",
+          63
+        ],
+        [
+          "i",
+          79
+        ],
+        [
+          "t",
+          122
+        ],
+        [
+          "a",
+          41
+        ],
+        [
+          "t",
+          50
+        ],
+        [
+          "i",
+          75
+        ],
+        [
+          "o",
+          79
+        ],
+        [
+          "n",
+          75
+        ],
+        [
+          " ",
+          117
+        ],
+        [
+          "a",
+          109
+        ],
+        [
+          "n",
+          76
+        ],
+        [
+          "d",
+          60
+        ],
+        [
+          " ",
+          276
+        ],
+        [
+          "c",
+          100
+        ],
+        [
+          "o",
+          59
+        ],
+        [
+          "r",
+          68
+        ],
+        [
+          "r",
+          84
+        ],
+        [
+          "e",
+          69
+        ],
+        [
+          "c",
+          39
+        ],
+        [
+          "t",
+          78
+        ],
+        [
+          "i",
+          95
+        ],
+        [
+          "o",
+          49
+        ],
+        [
+          "n",
+          69
+        ],
+        [
+          ".",
+          221
+        ]
+      ]
+    },
+    {
+      "kind": "control",
+      "label": "stop OBS recording",
+      "pause": 0,
+      "control": "record.stop",
+      "activity": null,
+      "strokes": []
+    }
+  ]
+}

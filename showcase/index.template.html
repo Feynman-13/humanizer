@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AI Humanizer 写作回放引擎展示：真实击键时间线、思维停顿与纠错动画。">
+<title>AI Humanizer · Writing Replay Showcase</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(17, 24, 40, 0.72);
+    --panel-solid: #111828;
+    --line: rgba(148, 163, 184, 0.16);
+    --text: #e8edf7;
+    --muted: #93a2bb;
+    --cyan: #5eead4;
+    --violet: #a78bfa;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --green: #34d399;
+    --radius: 18px;
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "SF Pro Display", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 35%, transparent 85%);
+  }
+  .glow {
+    position: fixed;
+    z-index: -1;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.28;
+    pointer-events: none;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .glow-a { top: -180px; left: -120px; background: #2563eb; }
+  .glow-b { top: 18%; right: -200px; background: #7c3aed; animation-delay: -6s; }
+  .glow-c { bottom: -240px; left: 28%; background: #0d9488; animation-delay: -11s; }
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(40px, 60px, 0) scale(1.12); }
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; }
+  ::selection { background: rgba(94, 234, 212, 0.25); }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px clamp(20px, 5vw, 72px);
+    background: rgba(7, 11, 20, 0.72);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    box-shadow: 0 0 24px rgba(94, 234, 212, 0.35);
+    display: grid; place-items: center;
+    color: #071019; font-size: 16px; font-weight: 900;
+  }
+  .brand small { display: block; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0.16em; }
+  .nav-links { display: flex; gap: 26px; color: var(--muted); font-size: 13px; }
+  .nav-links a:hover { color: var(--cyan); }
+  .nav-cta {
+    padding: 8px 16px; border: 1px solid rgba(94, 234, 212, 0.35);
+    border-radius: 999px; color: var(--cyan); font-size: 12px;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .nav-cta:hover { background: rgba(94, 234, 212, 0.1); transform: translateY(-1px); }
+
+  main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+  section { padding: 88px 0; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    color: var(--muted); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+  h1, h2, h3 { margin: 0; letter-spacing: -0.035em; line-height: 1.12; }
+  h1 { font-size: clamp(42px, 7vw, 84px); font-weight: 780; }
+  h1 span {
+    background: linear-gradient(100deg, var(--cyan), var(--blue) 45%, var(--violet));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 720; }
+  p { color: var(--muted); }
+  .section-head { max-width: 640px; margin-bottom: 36px; }
+  .section-head p { margin: 14px 0 0; font-size: 15px; }
+
+  .hero {
+    min-height: calc(100vh - 68px);
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+    align-items: center;
+    padding-top: 40px;
+  }
+  .hero-copy p { max-width: 520px; font-size: 17px; margin: 22px 0 30px; }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 12px 20px; border-radius: 12px; border: 1px solid transparent;
+    font-size: 14px; font-weight: 650; cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary {
+    color: #06131a; background: linear-gradient(120deg, var(--cyan), #7dd3fc);
+    box-shadow: 0 12px 34px rgba(94, 234, 212, 0.24);
+  }
+  .btn-ghost { color: var(--text); border-color: var(--line); background: rgba(255, 255, 255, 0.03); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.07); }
+  .hero-proof { display: flex; gap: 26px; margin-top: 40px; flex-wrap: wrap; }
+  .hero-proof div { display: grid; gap: 2px; }
+  .hero-proof strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .hero-proof span { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .hero-visual { position: relative; min-height: 460px; display: grid; place-items: center; }
+  .orbit {
+    position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    border: 1px dashed rgba(148, 163, 184, 0.18);
+    animation: spin 34s linear infinite;
+  }
+  .orbit::before, .orbit::after {
+    content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  }
+  .orbit::before { top: 44px; left: 58px; background: var(--cyan); box-shadow: 0 0 18px var(--cyan); }
+  .orbit::after { bottom: 70px; right: 40px; background: var(--violet); box-shadow: 0 0 18px var(--violet); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .float-card {
+    position: relative; width: min(100%, 460px); padding: 22px;
+    border: 1px solid var(--line); border-radius: 22px;
+    background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(12, 18, 30, 0.92));
+    box-shadow: var(--shadow);
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+    50% { transform: translateY(-14px) rotate(0.5deg); }
+  }
+  .window-bar { display: flex; align-items: center; gap: 7px; margin-bottom: 18px; }
+  .window-bar i { width: 9px; height: 9px; border-radius: 50%; background: #475569; }
+  .window-bar i:first-child { background: var(--rose); }
+  .window-bar i:nth-child(2) { background: var(--amber); }
+  .window-bar i:nth-child(3) { background: var(--green); }
+  .window-bar span { margin-left: auto; color: var(--muted); font-size: 10px; letter-spacing: 0.1em; }
+  .paper {
+    min-height: 260px; padding: 24px 22px; border-radius: 12px;
+    background: #f7f8fb; color: #1e293b;
+    font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.9;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+  }
+  .paper .faint { color: #94a3b8; }
+  .paper .mark {
+    background: linear-gradient(transparent 62%, rgba(94, 234, 212, 0.5) 0);
+    padding: 0 2px;
+  }
+  .hero-caret { display: inline-block; width: 2px; height: 1em; background: #0f172a; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .float-tag {
+    position: absolute; right: -18px; bottom: 38px; padding: 10px 14px;
+    border: 1px solid rgba(94, 234, 212, 0.3); border-radius: 12px;
+    background: rgba(8, 20, 28, 0.94); color: var(--cyan);
+    font-size: 11px; letter-spacing: 0.08em; box-shadow: var(--shadow);
+  }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding: 20px 0 0;
+  }
+  .metric {
+    padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--panel); backdrop-filter: blur(12px);
+  }
+  .metric .label { color: var(--muted); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .metric .value { margin-top: 8px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .metric .value small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .metric .value.down { color: var(--cyan); }
+  .metric .value.up { color: var(--violet); }
+  .metric .track { height: 4px; margin-top: 12px; border-radius: 4px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+  .metric .fill { height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+
+  .stage { display: grid; grid-template-columns: 1.6fr 0.85fr; gap: 18px; }
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(14px);
+  }
+  .doc-card { padding: 20px; min-height: 360px; display: flex; flex-direction: column; }
+  .doc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .doc-head .title { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .live { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: 11px; }
+  .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+  .doc-page {
+    flex: 1; position: relative; padding: 26px 28px; border-radius: 10px;
+    background: #fbfcfe; color: #1f2937;
+    font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.85;
+    overflow: hidden; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+  }
+  .doc-page::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 44px;
+    background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(100, 116, 139, 0.08) 33px 34px);
+    border-right: 1px solid rgba(100, 116, 139, 0.12);
+  }
+  .doc-text { margin-left: 44px; white-space: pre-wrap; word-break: break-word; min-height: 210px; }
+  .doc-caret { display: inline-block; width: 2px; height: 1em; background: #0f172a; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  .doc-card.correcting .doc-page { animation: correctFlash 0.32s ease; }
+  @keyframes correctFlash {
+    0% { box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.55); }
+    100% { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07); }
+  }
+  .doc-foot { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  .telemetry { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .now {
+    padding: 16px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .now .kicker { color: var(--muted); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .now .badge {
+    display: inline-flex; margin-top: 10px; padding: 4px 10px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  }
+  .badge.pause { color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+  .badge.type { color: var(--blue); background: rgba(96, 165, 250, 0.12); }
+  .badge.activity { color: var(--violet); background: rgba(167, 139, 250, 0.12); }
+  .badge.control { color: var(--green); background: rgba(52, 211, 153, 0.12); }
+  .now .action { margin-top: 10px; font-size: 14px; font-weight: 600; line-height: 1.45; min-height: 42px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  .stat strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .legend { display: grid; gap: 8px; margin-top: auto; }
+  .legend div { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .legend .pause { background: var(--amber); }
+  .legend .type { background: var(--blue); }
+  .legend .activity { background: var(--violet); }
+  .legend .control { background: var(--green); }
+
+  .toast {
+    position: absolute; left: 50%; top: 18px; transform: translate(-50%, -12px);
+    padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(52, 211, 153, 0.4);
+    background: rgba(6, 24, 20, 0.94); color: var(--green);
+    font-size: 11px; letter-spacing: 0.1em; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease; z-index: 5;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .timeline-card { margin-top: 18px; padding: 20px; }
+  .timeline-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .timeline-head .title { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .timeline-head .clock { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--cyan); }
+  .timeline {
+    position: relative; height: 46px; border-radius: 10px; overflow: hidden;
+    background: rgba(2, 6, 14, 0.65); border: 1px solid var(--line); cursor: pointer;
+  }
+  .timeline::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(148, 163, 184, 0.13) calc(10% - 1px) 10%);
+  }
+  .seg { position: absolute; top: 0; bottom: 0; min-width: 3px; opacity: 0.82; }
+  .seg.pause { background: linear-gradient(180deg, #fbbf24, #d97706); }
+  .seg.type { background: linear-gradient(180deg, #60a5fa, #2563eb); }
+  .seg.activity { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+  .seg.control { background: linear-gradient(180deg, #34d399, #059669); width: 4px !important; }
+  .playhead {
+    position: absolute; top: -2px; bottom: -2px; width: 2px; left: 0;
+    background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.85); z-index: 4; pointer-events: none;
+  }
+  .playhead::before {
+    content: ""; position: absolute; top: -4px; left: -4px;
+    width: 10px; height: 10px; border-radius: 50%; background: #fff;
+  }
+  .controls { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04); color: var(--text); cursor: pointer;
+    display: grid; place-items: center; transition: background 0.18s ease, transform 0.18s ease;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.09); transform: translateY(-1px); }
+  .icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .speed-group { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; }
+  .speed-group button {
+    padding: 5px 12px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .speed-group button.active { background: rgba(94, 234, 212, 0.14); color: var(--cyan); }
+  .controls .hint { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .diff-card { padding: 24px; }
+  .diff-card h3 { font-size: 14px; letter-spacing: 0.04em; margin-bottom: 16px; }
+  .diff-card.before h3 { color: var(--rose); }
+  .diff-card.after h3 { color: var(--cyan); }
+  .diff-card p { margin: 0; font-family: Georgia, "Times New Roman", serif; color: #cbd5e1; font-size: 15px; line-height: 1.85; }
+  .diff-card .swap { color: var(--cyan); background: rgba(94, 234, 212, 0.1); padding: 0 3px; border-radius: 4px; }
+  .diff-card .cut { color: var(--rose); text-decoration: line-through; text-decoration-color: rgba(251, 113, 133, 0.6); }
+  .diff-meta { display: flex; gap: 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+  .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .feature {
+    padding: 22px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--panel); transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+  .feature:hover { transform: translateY(-6px); border-color: rgba(94, 234, 212, 0.35); }
+  .feature .icon {
+    width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: rgba(94, 234, 212, 0.09); color: var(--cyan); font-size: 17px; font-weight: 700;
+  }
+  .feature h3 { margin: 16px 0 8px; font-size: 16px; }
+  .feature p { margin: 0; font-size: 13px; }
+
+  footer {
+    padding: 46px 0 64px; text-align: center; color: var(--muted); font-size: 12px;
+    border-top: 1px solid var(--line);
+  }
+  footer code {
+    display: inline-block; margin-top: 12px; padding: 9px 14px; border-radius: 9px;
+    border: 1px solid var(--line); background: rgba(2, 6, 14, 0.6); color: var(--cyan);
+    font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px;
+  }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; min-height: auto; gap: 30px; padding-top: 60px; }
+    .hero-visual { min-height: 380px; }
+    .metrics, .features { grid-template-columns: repeat(2, 1fr); }
+    .stage, .diff-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .orbit { width: 330px; height: 330px; }
+  }
+  @media (max-width: 560px) {
+    main { width: calc(100% - 24px); }
+    section { padding: 62px 0; }
+    .metrics, .features { grid-template-columns: 1fr; }
+    .hero-proof { gap: 16px; }
+    .float-tag { right: 6px; }
+    .controls .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="glow glow-c"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark">H</span>
+      <span>humanizer<small>WRITING REPLAY</small></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#demo">回放演示</a>
+      <a href="#diff">改写对照</a>
+      <a href="#features">核心机制</a>
+    </nav>
+    <a class="nav-cta" href="#demo">观看动画 ↓</a>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot"></span> v0.5.2 · LOCAL ENGINE · NO API KEY</div>
+        <h1>让文字<br><span>像人一样写出来</span></h1>
+        <p>它不是 synonym 替换器。它把成稿拆成思考单元，按真实的犹豫、击键速度和偶发纠错逐字敲进 Word——录屏里看到的，是一段正常的码字过程。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>
+            观看回放
+          </a>
+          <a class="btn btn-ghost" href="#diff">查看改写对照</a>
+        </div>
+        <div class="hero-proof">
+          <div><strong>61</strong><span>unittest cases</span></div>
+          <div><strong>0.38s</strong><span>full suite</span></div>
+          <div><strong>0 deps</strong><span>local engine</span></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="orbit"></div>
+        <div class="float-card">
+          <div class="window-bar"><i></i><i></i><i></i><span>WORD · DOCUMENT 1</span></div>
+          <div class="paper">
+            <span class="faint">Additionally, it is important to note that</span>
+            <span class="mark">good writing</span>
+            <span class="faint"> leaves a trace.</span><br>
+            <span id="heroTyped"></span><span class="hero-caret"></span>
+          </div>
+        </div>
+        <div class="float-tag">● LIVE KEYSTROKE SIMULATION</div>
+      </div>
+    </section>
+
+    <section class="metrics reveal" id="metrics">
+      <div class="metric">
+        <div class="label">Risk score</div>
+        <div class="value down"><span data-target="10.4" data-decimals="1">0.0</span> <small>/ 50.0</small></div>
+        <div class="track"><div class="fill" data-fill="79"></div></div>
+      </div>
+      <div class="metric">
+        <div class="label">Burstiness</div>
+        <div class="value up"><span data-target="0.75" data-decimals="2">0.00</span> <small>from 0.16</small></div>
+        <div class="track"><div class="fill" data-fill="75"></div></div>
+      </div>
+      <div class="metric">
+        <div class="label">Perplexity proxy</div>
+        <div class="value up"><span data-target="1.00" data-decimals="2">0.00</span> <small>from 0.75</small></div>
+        <div class="track"><div class="fill" data-fill="100"></div></div>
+      </div>
+      <div class="metric">
+        <div class="label">Replay timeline</div>
+        <div class="value"><span id="demoSeconds">0.0</span> <small>seconds</small></div>
+        <div class="track"><div class="fill" data-fill="92"></div></div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="section-head reveal">
+        <div class="eyebrow">LIVE REPLAY · SEED 7</div>
+        <h2 style="margin-top:18px">一段真实的时间线</h2>
+        <p>下面的动画由本仓库生成的 replay 脚本驱动。蓝色是击键，橙色是思考停顿，紫色是非打字活动，绿色是 OBS 录制控制点。</p>
+      </div>
+
+      <div class="stage reveal">
+        <div class="doc-card" id="docCard">
+          <div class="doc-head">
+            <span class="title">simulated word window</span>
+            <span class="live" id="liveState">ready</span>
+          </div>
+          <div class="doc-page">
+            <div class="toast" id="toast">OBS · RECORDING STARTED</div>
+            <div class="doc-text"><span id="docText"></span><span class="doc-caret"></span></div>
+          </div>
+          <div class="doc-foot">
+            <span id="charCount">0 characters typed</span>
+            <span id="correctionCount">0 corrections</span>
+          </div>
+        </div>
+
+        <aside class="telemetry">
+          <div class="now">
+            <div class="kicker">current beat</div>
+            <span class="badge type" id="kindBadge">TYPE</span>
+            <div class="action" id="actionLabel">等待回放开始…</div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><strong id="elapsedStat">0.0s</strong><span>elapsed</span></div>
+            <div class="stat"><strong id="speedStat">2.0×</strong><span>playback</span></div>
+            <div class="stat"><strong id="beatStat">0</strong><span>beats</span></div>
+            <div class="stat"><strong id="wpmStat">0</strong><span>keys / min</span></div>
+          </div>
+          <div class="legend">
+            <div><i class="pause"></i>hesitation / thinking</div>
+            <div><i class="type"></i>keystroke burst</div>
+            <div><i class="activity"></i>glance / cursor drift</div>
+            <div><i class="control"></i>OBS record control</div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="timeline-card card reveal">
+        <div class="timeline-head">
+          <span class="title">event timeline</span>
+          <span class="clock"><span id="clockNow">0.0</span> / <span id="clockTotal">0.0</span> s</span>
+        </div>
+        <div class="timeline" id="timeline" role="slider" aria-label="回放时间轴" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <div class="playhead" id="playhead"></div>
+        </div>
+        <div class="controls">
+          <button class="icon-btn" id="toggle" aria-label="播放或暂停">
+            <svg id="toggleIcon" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>
+          </button>
+          <button class="icon-btn" id="replay" aria-label="重新播放">
+            <svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 0 5.2 9h-2.1A4 4 0 1 1 8 4c1.1 0 2.1.45 2.8 1.2L8 8h6V2l-2 2A5.96 5.96 0 0 0 8 2z"/></svg>
+          </button>
+          <div class="speed-group" id="speedGroup">
+            <button data-speed="1">1×</button>
+            <button data-speed="2" class="active">2×</button>
+            <button data-speed="4">4×</button>
+          </div>
+          <span class="hint">点击时间轴跳转 · 空格键播放 / 暂停</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="diff">
+      <div class="section-head reveal">
+        <div class="eyebrow">BEFORE / AFTER</div>
+        <h2 style="margin-top:18px">同一段话，两种形状</h2>
+      </div>
+      <div class="diff-grid reveal">
+        <div class="diff-card card before">
+          <h3>BEFORE · risk 50.0</h3>
+          <p><span class="cut">Additionally, it is important to note that</span> the rapid advancement of artificial intelligence has fundamentally changed the way organizations approach everyday operations. <span class="cut">Furthermore,</span> companies must <span class="cut">leverage robust</span> data pipelines in order to navigate the complexities of an increasingly competitive landscape.</p>
+          <div class="diff-meta"><span>perplexity 0.75</span><span>burstiness 0.16</span></div>
+        </div>
+        <div class="diff-card card after">
+          <h3>AFTER · risk 10.4</h3>
+          <p><span class="swap">What's more, it's worth noting that</span> the rapid advancement of artificial intelligence has fundamentally changed the way organizations approach everyday operations — <span class="swap">And on top of that,</span> companies must <span class="swap">lean on reliable</span> data pipelines so you can work your way through an increasingly competitive landscape.</p>
+          <div class="diff-meta"><span>perplexity 1.00</span><span>burstiness 0.75</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="section-head reveal">
+        <div class="eyebrow">UNDER THE HOOD</div>
+        <h2 style="margin-top:18px">四个机制，一个目标</h2>
+      </div>
+      <div class="features">
+        <div class="feature reveal"><div class="icon">◈</div><h3>思维单元切分</h3><p>按段落、句子、从句边界拆分，中英文标点都能识别。每个单元带标签与犹豫分。</p></div>
+        <div class="feature reveal"><div class="icon">⌁</div><h3>非匀速击键</h3><p>小写、大写、标点、常见二元组各有不同间隔，叠加对数正态抖动，不再是一条直线。</p></div>
+        <div class="feature reveal"><div class="icon">↺</div><h3>真实纠错</h3><p>约每 eight 个从句一次打错、停顿、退格、重打。时间线里留下可复核的修改痕迹。</p></div>
+        <div class="feature reveal"><div class="icon">●</div><h3>OBS 联动</h3><p>回放前后通过 WebSocket v5 启动和停止录制，控制点直接画进同一条时间轴。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>AI Humanizer · MIT · 本地运行，无账号，无 API Key</div>
+    <code>python -m pip install -e '.[replay]'</code>
+  </footer>
+
+<script>
+/*__DEMO_DATA__*/
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+const KIND = {
+  pause: { label: "THINK", badge: "pause" },
+  type: { label: "TYPE", badge: "type" },
+  activity: { label: "ACTIVITY", badge: "activity" },
+  control: { label: "OBS", badge: "control" },
+};
+
+const events = [];
+const segments = [];
+let cursor = 0;
+
+for (const action of DEMO.actions) {
+  const start = cursor;
+  let end = start;
+  events.push({ t: start, start: true, kind: action.kind, label: action.label, control: action.control });
+  if (action.kind === "type") {
+    for (const [key, delay] of action.strokes) {
+      end += delay;
+      events.push({ t: end, kind: "char", key });
+    }
+  } else {
+    end += action.pause || 0;
+  }
+  segments.push({ start, end, action });
+  cursor = end;
+}
+
+const total = Math.max(cursor, DEMO.total || 0, 1);
+$("#clockTotal").textContent = (total / 1000).toFixed(1);
+$("#demoSeconds").textContent = (total / 1000).toFixed(1);
+
+const timeline = $("#timeline");
+const playhead = $("#playhead");
+for (const segment of segments) {
+  const el = document.createElement("div");
+  const kind = segment.action.kind in KIND ? segment.action.kind : "type";
+  el.className = "seg " + kind;
+  el.style.left = (segment.start / total * 100) + "%";
+  el.style.width = Math.max((segment.end - segment.start) / total * 100, 0.3) + "%";
+  el.title = segment.action.label + " · " + ((segment.end - segment.start) / 1000).toFixed(2) + "s";
+  timeline.appendChild(el);
+}
+
+const docText = $("#docText");
+const docCard = $("#docCard");
+const toast = $("#toast");
+const toggle = $("#toggle");
+const toggleIcon = $("#toggleIcon");
+
+let buffer = "";
+let elapsed = 0;
+let nextEvent = 0;
+let typed = 0;
+let corrections = 0;
+let activeBeat = -1;
+let playing = false;
+let speed = 2;
+let lastTs = 0;
+let rafId = 0;
+let toastTimer = 0;
+let demoStarted = false;
+
+const PLAY_PATH = "M4 2.5v11l9-5.5z";
+const PAUSE_PATH = "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z";
+
+function renderDoc() {
+  docText.textContent = buffer;
+  $("#charCount").textContent = typed + " characters typed";
+  $("#correctionCount").textContent = corrections + " corrections";
+}
+
+function flashCorrection() {
+  docCard.classList.remove("correcting");
+  void docCard.offsetWidth;
+  docCard.classList.add("correcting");
+}
+
+function showToast(control) {
+  if (!control) return;
+  toast.textContent = control === "record.start" ? "OBS · RECORDING STARTED" : "OBS · RECORDING STOPPED";
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+}
+
+function applyEvent(event) {
+  if (event.kind === "char") {
+    if (event.key === "\b") {
+      buffer = buffer.slice(0, -1);
+      corrections += 1;
+      flashCorrection();
+    } else {
+      buffer += event.key;
+      typed += 1;
+    }
+    renderDoc();
+    return;
+  }
+  if (!event.start) return;
+  const meta = KIND[event.kind] || KIND.type;
+  $("#kindBadge").className = "badge " + meta.badge;
+  $("#kindBadge").textContent = meta.label;
+  $("#actionLabel").textContent = event.label;
+  $("#liveState").textContent = event.kind === "pause" ? "thinking" : "capturing";
+  showToast(event.control);
+}
+
+function findBeat(time) {
+  let low = 0;
+  let high = segments.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (time >= segments[mid].end) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+function updateFrame() {
+  const ratio = clamp(elapsed / total, 0, 1);
+  playhead.style.left = (ratio * 100) + "%";
+  timeline.setAttribute("aria-valuenow", Math.round(ratio * 100));
+  $("#clockNow").textContent = (elapsed / 1000).toFixed(1);
+  $("#elapsedStat").textContent = (elapsed / 1000).toFixed(1) + "s";
+  $("#speedStat").textContent = speed.toFixed(1) + "×";
+  $("#beatStat").textContent = String(nextEvent);
+  $("#wpmStat").textContent = elapsed > 0 ? String(Math.round(typed / (elapsed / 60000))) : "0";
+
+  const beat = findBeat(elapsed);
+  if (beat !== activeBeat && segments[beat]) {
+    activeBeat = beat;
+    const meta = KIND[segments[beat].action.kind] || KIND.type;
+    $("#kindBadge").className = "badge " + meta.badge;
+    $("#kindBadge").textContent = meta.label;
+    $("#actionLabel").textContent = segments[beat].action.label;
+    $("#liveState").textContent = segments[beat].action.kind === "pause" ? "thinking" : "capturing";
+  }
+}
+
+function resetState() {
+  buffer = "";
+  elapsed = 0;
+  nextEvent = 0;
+  typed = 0;
+  corrections = 0;
+  activeBeat = -1;
+  lastTs = 0;
+  renderDoc();
+  updateFrame();
+}
+
+function frame(timestamp) {
+  if (!playing) return;
+  if (!lastTs) lastTs = timestamp;
+  const delta = Math.min(120, timestamp - lastTs) * speed;
+  lastTs = timestamp;
+  elapsed = Math.min(total, elapsed + delta);
+
+  while (nextEvent < events.length && events[nextEvent].t <= elapsed) {
+    applyEvent(events[nextEvent]);
+    nextEvent += 1;
+  }
+  updateFrame();
+
+  if (elapsed >= total) {
+    playing = false;
+    toggleIcon.querySelector("path").setAttribute("d", PLAY_PATH);
+    $("#liveState").textContent = "complete";
+    $("#actionLabel").textContent = "回放完成 · 点击重播再看一次";
+    return;
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function play() {
+  if (elapsed >= total) resetState();
+  playing = true;
+  lastTs = 0;
+  toggleIcon.querySelector("path").setAttribute("d", PAUSE_PATH);
+  $("#liveState").textContent = "capturing";
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(frame);
+}
+
+function pause() {
+  playing = false;
+  toggleIcon.querySelector("path").setAttribute("d", PLAY_PATH);
+  $("#liveState").textContent = "paused";
+  cancelAnimationFrame(rafId);
+}
+
+function seek(time) {
+  const wasPlaying = playing;
+  if (playing) pause();
+  resetState();
+  elapsed = clamp(time, 0, total);
+  while (nextEvent < events.length && events[nextEvent].t <= elapsed) {
+    applyEvent(events[nextEvent]);
+    nextEvent += 1;
+  }
+  updateFrame();
+  if (wasPlaying) play();
+}
+
+toggle.addEventListener("click", () => playing ? pause() : play());
+$("#replay").addEventListener("click", () => { resetState(); play(); });
+
+$("#speedGroup").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-speed]");
+  if (!button) return;
+  speed = Number(button.dataset.speed);
+  $$("#speedGroup button").forEach((item) => item.classList.toggle("active", item === button));
+  $("#speedStat").textContent = speed.toFixed(1) + "×";
+});
+
+timeline.addEventListener("click", (event) => {
+  const rect = timeline.getBoundingClientRect();
+  seek((event.clientX - rect.left) / rect.width * total);
+});
+timeline.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  event.preventDefault();
+  seek(elapsed + (event.key === "ArrowRight" ? 1000 : -1000));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.target.closest("button, input, textarea")) return;
+  event.preventDefault();
+  playing ? pause() : play();
+});
+
+function animateMetrics() {
+  $$("#metrics [data-target]").forEach((element) => {
+    const target = Number(element.dataset.target);
+    const decimals = Number(element.dataset.decimals || 0);
+    const started = performance.now();
+    const step = (now) => {
+      const progress = clamp((now - started) / 1100, 0, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = (target * eased).toFixed(decimals);
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  requestAnimationFrame(() => {
+    $$("#metrics [data-fill]").forEach((element) => {
+      element.style.width = element.dataset.fill + "%";
+    });
+  });
+}
+
+const revealObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add("visible");
+    if (entry.target.id === "metrics") animateMetrics();
+    if (entry.target.id === "demo" && !demoStarted) {
+      demoStarted = true;
+      resetState();
+      setTimeout(play, 520);
+    }
+    revealObserver.unobserve(entry.target);
+  }
+}, { threshold: 0.2 });
+$$(".reveal").forEach((element) => revealObserver.observe(element));
+
+const heroLine = "However, a replayed timeline shows hesitation.";
+let heroIndex = 0;
+function typeHero() {
+  if (heroIndex <= heroLine.length) {
+    $("#heroTyped").textContent = heroLine.slice(0, heroIndex);
+    heroIndex += 1;
+    setTimeout(typeHero, 48 + Math.random() * 56);
+  } else {
+    setTimeout(() => { heroIndex = 0; typeHero(); }, 2600);
+  }
+}
+setTimeout(typeHero, 700);
+
+resetState();
+</script>
+</body>
+</html>
