@@ -212,7 +212,10 @@ class ReplayApp(ttk.Frame):
         self.canvas.bind("<Button-1>", self._seek)
         legend = ttk.Frame(strip)
         legend.grid(row=1, column=0, sticky="w", pady=(4, 0))
-        for kind, label in (("pause", "hesitation"), ("type", "typing"), ("control", "OBS")):
+        for kind, label in (
+            ("pause", "hesitation"), ("type", "typing"),
+            ("activity", "activity"), ("control", "OBS"),
+        ):
             tk.Label(legend, text="  ", bg=COLORS[kind], width=2).pack(side="left")
             ttk.Label(legend, text=f"{label}  ").pack(side="left")
 
@@ -221,7 +224,7 @@ class ReplayApp(ttk.Frame):
         self.stat_labels: dict[str, ttk.Label] = {}
         for key, caption in (
             ("total", "total"), ("keys", "keystrokes"), ("pauses", "pauses"),
-            ("units", "thoughts"), ("source", "plan"),
+            ("activities", "activities"), ("units", "thoughts"), ("source", "plan"),
         ):
             box = ttk.Frame(stats, padding=(6, 2))
             box.pack(side="left", padx=(0, 6))
@@ -376,6 +379,7 @@ class ReplayApp(ttk.Frame):
                 "total": format_duration(self.script.total_ms),
                 "keys": str(self.script.keystrokes),
                 "pauses": str(self.script.pauses),
+                "activities": str(self.script.activities),
                 "units": str(len(self.plan.thoughts)) if self.plan else "-",
                 "source": self.plan.source if self.plan else "-",
             }

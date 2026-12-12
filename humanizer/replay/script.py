@@ -63,7 +63,7 @@ def compile_script(
     if with_obs:
         actions.append(Action("control", "start OBS recording", control="record.start"))
 
-    for thought in plan.thoughts:
+    for index, thought in enumerate(plan.thoughts, 1):
         pause = timing.pause_delay(thought.boundary, thought.hesitation, rng, speed)
         actions.append(
             Action(
@@ -75,6 +75,28 @@ def compile_script(
         actions.append(
             Action("type", thought.intent, strokes=tuple(_strokes_for(thought, rng, speed)))
         )
+        # Non-typing beats keep the recording from looking like one unbroken
+        # paste: a short glance every 13th thought, a cursor nudge every 6th.
+        if index % 13 == 0:
+            actions.append(
+                Action(
+                    "activity",
+                    "glance away from the screen",
+                    pause_ms=timing.activity_pause("glance", rng, speed),
+                    activity="glance",
+                )
+            )
+        elif index % 6 == 0:
+            dx, dy = timing.mouse_drift(rng)
+            actions.append(
+                Action(
+                    "activity",
+                    f"mouse drift ({dx:+d}, {dy:+d})",
+                    pause_ms=timing.activity_pause("drift", rng, speed),
+                    activity="mouse_drift",
+                    activity_data=(dx, dy),
+                )
+            )
 
     if with_obs:
         actions.append(Action("control", "stop OBS recording", control="record.stop"))
@@ -127,6 +149,8 @@ def load_script(path: str | Path) -> ReplayScript:
                 strokes=strokes,
                 pause_ms=int(a.get("pause_ms", 0)),
                 control=a.get("control"),
+                activity=a.get("activity"),
+                activity_data=tuple(a.get("activity_data", ())),
             )
         )
     return ReplayScript(

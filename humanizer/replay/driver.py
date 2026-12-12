@@ -138,6 +138,22 @@ def execute(
             if not dry_run and _wait(action.pause_ms / 1000.0, stop_event):
                 return
             continue
+        if action.kind == "activity":
+            if not dry_run:
+                drifting = action.activity == "mouse_drift"
+                dx, dy = action.activity_data if len(action.activity_data) == 2 else (0, 0)
+                if drifting and (dx or dy) and pyautogui is not None:
+                    pyautogui.moveRel(dx, dy, duration=0.25)
+                # Always restore the cursor, even when the stop lands mid-glance.
+                if stopped() and drifting and pyautogui is not None and (dx or dy):
+                    pyautogui.moveRel(-dx, -dy, duration=0.2)
+                    return
+                interrupted = _wait(action.pause_ms / 1000.0, stop_event)
+                if drifting and (dx or dy) and pyautogui is not None:
+                    pyautogui.moveRel(-dx, -dy, duration=0.2)
+                if interrupted:
+                    return
+            continue
         for stroke in action.strokes:
             if stopped():
                 return
@@ -164,10 +180,15 @@ def format_timeline(script: ReplayScript) -> str:
             lines.append(
                 f"{index:>4}. type {len(action.strokes):>4} keys {delay:>5} ms  | {preview}"
             )
+        elif action.kind == "activity":
+            elapsed += action.pause_ms
+            lines.append(
+                f"{index:>4}. act  {action.pause_ms:>5} ms  | {action.label}"
+            )
         else:
             lines.append(f"{index:>4}. OBS  {action.control}")
     lines.append(
         f"      total {script.total_ms / 1000:.1f} s, {script.keystrokes} keystrokes, "
-        f"{script.pauses} pauses"
+        f"{script.pauses} pauses, {script.activities} activities"
     )
     return "\n".join(lines)

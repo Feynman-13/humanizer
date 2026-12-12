@@ -52,11 +52,13 @@ class Stroke:
 class Action:
     """One beat of the replay: a pause, a burst of typing, or an OBS control."""
 
-    kind: Literal["type", "pause", "control"]
+    kind: Literal["type", "pause", "control", "activity"]
     label: str
     strokes: tuple[Stroke, ...] = ()
     pause_ms: int = 0
     control: str | None = None  # "record.start" | "record.stop"
+    activity: str | None = None  # "mouse_drift" | "glance"
+    activity_data: tuple[int, int] = ()  # relative (dx, dy) for a mouse drift
 
 
 @dataclass(frozen=True)
@@ -81,3 +83,7 @@ class ReplayScript:
     @property
     def pauses(self) -> int:
         return sum(1 for a in self.actions if a.kind == "pause")
+
+    @property
+    def activities(self) -> int:
+        return sum(1 for a in self.actions if a.kind == "activity")

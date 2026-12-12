@@ -14,6 +14,7 @@ COLORS = {
     "pause": "#f0a35e",      # hesitation before a thought
     "type": "#4ea8de",       # keystroke burst
     "control": "#8fd694",    # OBS start / stop
+    "activity": "#b58ce8",   # glance / cursor drift
 }
 
 

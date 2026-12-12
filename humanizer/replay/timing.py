@@ -81,6 +81,23 @@ def pause_delay(
     return int(max(60, base / max(0.1, speed)))
 
 
+def activity_pause(kind: str, rng: random.Random, speed: float = 1.0) -> int:
+    """Dwell time for a non-typing beat, in milliseconds.
+
+    A glance away from the screen lasts longer than a small mouse correction;
+    both stay short enough that the OBS footage still reads as continuous work.
+    """
+    low, high = (900, 2600) if kind == "glance" else (350, 1100)
+    return int(max(120, rng.uniform(low, high) / max(0.1, speed)))
+
+
+def mouse_drift(rng: random.Random) -> tuple[int, int]:
+    """A small relative cursor move, returned as (dx, dy) in pixels."""
+    angle = rng.random() * 2 * math.pi
+    distance = rng.randint(12, 45)
+    return round(math.cos(angle) * distance), round(math.sin(angle) * distance)
+
+
 _WORD_RE = re.compile(r"[A-Za-z][A-Za-z'-]*")
 
 

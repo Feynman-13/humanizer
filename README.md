@@ -40,7 +40,7 @@ This one is built differently:
   data as machine-readable output.
 - **Deterministic on request.** Pass `--seed` for a reproducible result; leave
   it off for a fresh draw each run.
-- **Auditable.** Pure functions, typed data classes, small modules, 41 unit
+- **Auditable.** Pure functions, typed data classes, small modules, 47 unit
   tests. Every core transform carries a comment explaining *why* it exists.
 - **Zero mandatory dependencies.** Standard library only. Python 3.10+.
 
@@ -221,7 +221,8 @@ The left pane edits the document, seed, speed, AI-thinking toggle, Word window
 title and OBS connection. **Analyze / compile** rebuilds the plan; the thought
 table lists every simulated cognitive unit, and double-clicking a row edits its
 hesitation coefficient before recompiling. The right pane draws the timeline:
-orange = hesitation, blue = typing burst, green = OBS control. Its ruler is
+orange = hesitation, blue = typing burst, purple = non-typing activity,
+green = OBS control. Its ruler is
 calibrated in seconds, the coloured strip is click-to-seek, and the red playhead
 tracks the active beat during a run. **Preview timeline** sends no keystrokes;
 **Start replay** sends real ones on a worker thread and **Stop** interrupts
@@ -235,8 +236,11 @@ Keystroke intervals average ~95 ms for a lowercase letter, 135 ms for a capital
 and 175 ms for punctuation, with log-normal jitter; common bigrams like `th`
 and `he` run about 22% faster. About one clause in eight gets a real correction:
 a dropped or doubled letter is typed, noticed after ~420 ms, erased with a run
-of backspaces, then retyped. The compiled script records every keystroke and
-its delay, so `--dry-run` shows exactly what a recording would contain.
+of backspaces, then retyped. Non-typing beats break up the stream: every sixth
+thought adds a small relative cursor drift that is restored afterwards, and
+every thirteenth adds a 0.9–2.6 s glance away from the screen. The compiled
+script records every keystroke and its delay, so `--dry-run` shows exactly what
+a recording would contain.
 
 With `--llm`, the model returns a JSON thought stream whose spans must
 reconstruct the input byte-for-byte; an invalid or unavailable model response
@@ -276,7 +280,7 @@ humanizer/
   detector.py     simulated detector profiles
   llm.py          optional OpenAI-compatible backend
   cli.py          argument parsing, reports, batch mode
-tests/            24 unittest cases
+tests/            47 unittest cases
 examples/         sample input and recorded before/after output
 ```
 
@@ -284,7 +288,7 @@ examples/         sample input and recorded before/after output
 
 ```bash
 python -m unittest discover -s tests -v
-# 24 tests, ~0.1 s, no network, no API key
+# 47 tests, ~0.4 s, no network, no API key
 ```
 
 ## License
