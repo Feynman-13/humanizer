@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humanizer Studio — 本地 AI 文本改写与拟真击键回放</title>
+<meta name="description" content="本地改写模板化英文，按真实击键节奏回放。零依赖、无账号、无 API Key。Windows EXE 与 macOS 程序包。">
+<meta property="og:title" content="Humanizer Studio — Local AI Text Humanizer & Writing Replay">
+<meta property="og:description" content="Local rewrite + real keystroke replay. Zero dependencies, no API key, 65 tests in 0.38s.">
+<meta property="og:image" content="og-card.png">
+<meta property="og:url" content="https://github.com/Feynman-13/humanizer">
+<style>
+  :root {
+    --bg: #070b14; --panel: #111828; --line: rgba(148,163,184,.18);
+    --text: #e8edf7; --muted: #94a3b8; --accent: #5eead4; --blue: #60a5fa;
+    --rose: #fb7185; --mono: Consolas, Menlo, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; letter-spacing: .06em; color: var(--accent); }
+  .brand small { color: var(--muted); font-weight: 400; letter-spacing: 0; margin-left: 10px; }
+  .hero { padding: 72px 0 46px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.1; margin: 0 0 18px; }
+  .sub { font-size: 20px; color: var(--muted); margin: 0 0 28px; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; font-family: var(--mono); font-size: 13px; }
+  .metrics span { border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; color: var(--muted); }
+  .metrics b { color: var(--accent); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 10px; border: 1px solid var(--accent); font-weight: 600; }
+  .btn.primary { background: var(--accent); color: #06131a; }
+  .btn.ghost { color: var(--text); }
+  .hero img { width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 30px; margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h3 { margin: 0 0 8px; color: var(--accent); font-size: 18px; }
+  .card p { color: var(--muted); margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  th { color: var(--text); }
+  td:last-child { color: var(--text); }
+  pre { background: #050810; border: 1px solid var(--line); border-radius: 12px; padding: 18px; overflow-x: auto; color: var(--blue); font-family: var(--mono); font-size: 14px; }
+  details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  footer { padding: 30px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) {
+    .hero, .grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 42px; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="brand">HUMANIZER STUDIO <small>v0.6.0 · MIT</small></span></div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>让 AI 文本<br>有人写的节奏</h1>
+      <p class="sub">本地改写 + 拟真击键回放。零依赖、无账号、无 API Key。</p>
+      <div class="metrics">
+        <span>risk <b>50.0 → 10.4</b></span>
+        <span>perplexity <b>0.75 → 1.00</b></span>
+        <span>burstiness <b>0.16 → 0.75</b></span>
+        <span><b>65 tests</b> / 0.38s</span>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Feynman-13/humanizer/releases">下载桌面版</a>
+        <a class="btn ghost" href="../showcase/preview.gif">看 19.7 秒演示</a>
+        <a class="btn ghost" href="https://github.com/Feynman-13/humanizer">GitHub 源码</a>
+      </div>
+    </div>
+    <img src="../showcase/preview.gif" alt="19.7s writing replay demo">
+  </div>
+
+  <section>
+    <h2>三个卖点</h2>
+    <div class="grid">
+      <div class="card"><h3>改写不是同义词替换</h3><p>生成多个候选，用四项写作信号打分取优。代码、链接、Markdown 结构和 HTML 标签先遮罩，再按字节还原。seed 固定即可复现。</p></div>
+      <div class="card"><h3>回放有真实的停顿和纠错</h3><p>按段落/句子/从句切思考单元；击键间隔带对数正态抖动；每八个从句左右出现一次打错再退格。编译后的脚本逐键可查。</p></div>
+      <div class="card"><h3>一个窗口，两件事</h3><p>桌面版把改写和回放放进同一窗口。改完直接送到回放页。Windows 单文件 EXE，macOS `.app` 程序包。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>和同类工具的差别</h2>
+    <table>
+      <tr><th>维度</th><th>在线 humanizer</th><th>同义词替换器</th><th>Humanizer Studio</th></tr>
+      <tr><td>原文是否上传</td><td>是</td><td>多数否</td><td>否</td></tr>
+      <tr><td>保护代码/链接</td><td>少数</td><td>否</td><td>是，按字节还原</td></tr>
+      <tr><td>多候选评分</td><td>否</td><td>否</td><td>是</td></tr>
+      <tr><td>可复现 seed</td><td>否</td><td>否</td><td>是</td></tr>
+      <tr><td>逐键回放脚本</td><td>否</td><td>否</td><td>是，可编辑、可 dry-run</td></tr>
+      <tr><td>桌面版</td><td>否</td><td>少数</td><td>Windows + macOS</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>命令行用法</h2>
+<pre>python -m pip install -e .
+python -m humanizer essay.txt --seed 7 --intensity 0.85
+python -m humanizer.replay --dry-run --text essay.txt</pre>
+    <p style="color:var(--muted)">桌面版：<code>pip install -e '.[desktop]'</code> 后运行 <code>humanizer-studio</code>。</p>
+  </section>
+
+  <section>
+    <h2>常见问题</h2>
+    <details><summary>改写会破坏代码或链接吗？</summary><p>不会。行内代码、代码围栏、Markdown 链接、HTML 标签和裸 URL 在改写前被遮罩，结束后逐字节还原。</p></details>
+    <details><summary>能保证通过某个检测器吗？</summary><p>不能。风险分和检测器估计是代理值，用途是比较不同草稿，不是承诺。</p></details>
+    <details><summary>回放会真的发送按键吗？</summary><p>Preview timeline 和 --dry-run 不发送任何按键；Start replay 在 Word 窗口聚焦后发送真实击键，随时可停止。</p></details>
+    <details><summary>macOS 为什么要授权？</summary><p>回放需要辅助功能权限发送按键，需要自动化权限激活 Word 等目标窗口。改写本身不需要这些权限。</p></details>
+    <details><summary>是否必须联网？</summary><p>默认引擎不需要网络。只有显式开启 LLM 后端或 OBS WebSocket 时才连接对应服务。</p></details>
+  </section>
+</div>
+
+<footer><div class="wrap">MIT · Python 3.10+ · 65 tests · Windows + macOS · <a href="https://github.com/Feynman-13/humanizer">github.com/Feynman-13/humanizer</a></div></footer>
+</body>
+</html>
