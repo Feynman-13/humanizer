@@ -224,7 +224,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = _config_from(args)
 
     if args.score:
-        metrics = measure(_read(args.input))
+        try:
+            metrics = measure(_read(args.input))
+        except (OSError, UnicodeError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         if args.json:
             print(json.dumps(metrics.as_dict(), ensure_ascii=False, indent=2))
         else:
