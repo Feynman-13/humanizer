@@ -38,6 +38,8 @@ class HumanizeTab(ttk.Frame):
         self.app = app
         self.busy = False
         self.events: queue.Queue[tuple] = queue.Queue()
+        self.generation = 0
+        self._rewrite_generation: int | None = None
 
         self.intensity = tk.DoubleVar(value=0.72)
         self.candidates = tk.IntVar(value=5)
@@ -143,6 +145,11 @@ class HumanizeTab(ttk.Frame):
     # -------------------------------------------------------------- actions
 
     def set_input(self, text: str) -> None:
+        # Invalidate results from a rewrite that started against the old document.
+        self.generation += 1
+        self.output_text.delete("1.0", "end")
+        for variable in self.metric_vars.values():
+            variable.set("—")
         self.source_text.delete("1.0", "end")
         if text:
             self.source_text.insert("1.0", text)
@@ -168,11 +175,15 @@ class HumanizeTab(ttk.Frame):
         self.rewrite_btn.configure(state=state)
 
     def rewrite(self) -> None:
+        if self.busy:
+            return
         text = self._text()
         if not text:
             messagebox.showinfo("Humanizer", "Paste or open a document first.")
             return
         config = self._config()
+        generation = self.generation
+        self._rewrite_generation = generation
         self._set_busy(True)
         self.app.set_status("rewriting…")
 
@@ -180,9 +191,9 @@ class HumanizeTab(ttk.Frame):
             try:
                 result = humanize(text, config)
             except Exception as exc:  # surfaced on the UI thread below
-                self.events.put(("error", str(exc)))
+                self.events.put(("error", str(exc), generation))
             else:
-                self.events.put(("result", result))
+                self.events.put(("result", result, generation))
 
         threading.Thread(target=work, daemon=True).start()
         self.after(40, self._poll)
@@ -261,18 +272,28 @@ class HumanizeTab(ttk.Frame):
         try:
             while True:
                 kind = self.events.get_nowait()
+                if kind[0] not in ("result", "error"):
+                    continue
+                generation = kind[2]
+                stale = generation != self.generation
+                if self._rewrite_generation == generation:
+                    self._rewrite_generation = None
+                    self._set_busy(False)
+                if stale:
+                    # A different document was loaded while this rewrite ran.
+                    if not self.busy:
+                        self.app.set_status("rewrite discarded — document changed")
+                    continue
                 if kind[0] == "result":
                     result: HumanizeResult = kind[1]
                     self.output_text.delete("1.0", "end")
                     self.output_text.insert("1.0", result.text)
                     self._show_metrics(result.rewritten, result.elapsed_ms)
-                    self._set_busy(False)
                     self.app.set_status(
                         f"risk {result.original.risk:.1f} → {result.rewritten.risk:.1f} "
                         f"· {result.elapsed_ms:.0f} ms"
                     )
-                elif kind[0] == "error":
-                    self._set_busy(False)
+                else:
                     messagebox.showerror("Rewrite failed", kind[1])
                     self.app.set_status("rewrite failed")
         except queue.Empty:
@@ -336,7 +357,6 @@ class HumanizerApp:
         edit_menu.add_command(
             label="Copy output",
             command=self.humanize.copy_output,
-            accelerator=f"{MODIFIER_LABEL}+C",
         )
         edit_menu.add_command(label="Send to Replay", command=self.humanize.send_to_replay)
 
@@ -349,18 +369,28 @@ class HumanizerApp:
             ("<Control-o>", self.humanize.open_file),
             ("<Control-s>", self.humanize.save_file),
             ("<Control-q>", self.quit),
+            ("<Control-r>", self.humanize.rewrite),
+            ("<Control-Return>", self._toggle_replay),
         )
         if IS_MACOS:
             bindings += (
                 ("<Command-o>", self.humanize.open_file),
                 ("<Command-s>", self.humanize.save_file),
                 ("<Command-q>", self.quit),
+                ("<Command-r>", self.humanize.rewrite),
+                ("<Command-Return>", self._toggle_replay),
             )
         for sequence, command in bindings:
             self.root.bind(sequence, lambda _event, cmd=command: cmd())
 
     def set_status(self, message: str) -> None:
         self.status.set(message)
+
+    def _toggle_replay(self) -> None:
+        if self.replay.running:
+            self.replay._stop()
+        else:
+            self.replay._start_run()
 
     def send_to_replay(self, text: str) -> None:
         self.replay.set_source(text)
@@ -393,13 +423,19 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     root = tk.Tk()
     app = HumanizerApp(root)
+    text = ""
     if args.text:
         try:
-            app.humanize.set_input(Path(args.text).read_text(encoding="utf-8"))
+            text = Path(args.text).read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
             messagebox.showerror("Open failed", str(exc))
+        else:
+            app.humanize.set_input(text)
     if args.tab == "replay":
-        app.notebook.select(1)
+        if text:
+            app.send_to_replay(text)
+        else:
+            app.notebook.select(1)
     root.mainloop()
 
 

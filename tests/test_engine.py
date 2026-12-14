@@ -3,12 +3,15 @@
 import contextlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from humanizer import HumanizeConfig, humanize, simulate_detectors
+from humanizer import cli
 from humanizer.cli import main
+from humanizer.engine import _protect
 
 AI_TEXT = (
     "Additionally, it is important to note that artificial intelligence has "
@@ -65,6 +68,32 @@ class TestEngine(unittest.TestCase):
         self.assertIn("H0", out)
         self.assertNotIn("\x00", out)
 
+    def test_clean_runs_before_restore_preserves_code(self) -> None:
+        text = (
+            "Additionally, here is some code.\n\n"
+            "```python\n"
+            "    indented = True\n"
+            "```\n\n"
+            "Use `x  =  1,  y` here. Additionally, that is all."
+        )
+        out = humanize(text, HumanizeConfig(intensity=1.0, seed=5)).text
+        # Whitespace inside protected spans survives byte-for-byte.
+        self.assertIn("    indented = True", out)
+        self.assertIn("`x  =  1,  y`", out)
+        # Surrounding prose still gets rewritten/cleaned.
+        self.assertNotIn("Additionally", out)
+
+    def test_url_placeholder_leaves_trailing_punctuation_visible(self) -> None:
+        hidden, store = _protect("See https://example.com/x.", HumanizeConfig())
+        self.assertTrue(any(value == "https://example.com/x" for value in store.values()))
+        self.assertTrue(hidden.endswith("."))
+        self.assertNotIn("https://example.com/x.", hidden)
+
+    def test_url_trailing_punctuation_round_trips(self) -> None:
+        text = "Additionally, visit https://example.com/docs. It really helps."
+        out = humanize(text, HumanizeConfig(intensity=1.0, seed=17)).text
+        self.assertIn("https://example.com/docs.", out)
+
     def test_detector_estimates_are_bounded(self) -> None:
         estimates = simulate_detectors(humanize(AI_TEXT).text)
         self.assertEqual(len(estimates), 3)
@@ -97,6 +126,29 @@ class TestCli(unittest.TestCase):
             report = json.loads(err.getvalue())
             self.assertLess(report["after"]["risk"], report["before"]["risk"])
             self.assertGreater(len(dst.read_text(encoding="utf-8")), 0)
+
+    def test_force_utf8_covers_all_three_streams(self) -> None:
+        from unittest.mock import Mock, patch
+
+        streams = {name: Mock() for name in ("stdin", "stdout", "stderr")}
+        with patch.object(sys, "stdin", streams["stdin"]), \
+             patch.object(sys, "stdout", streams["stdout"]), \
+             patch.object(sys, "stderr", streams["stderr"]):
+            cli._force_utf8()
+        for stream in streams.values():
+            stream.reconfigure.assert_called_once_with(
+                encoding="utf-8", errors="replace"
+            )
+
+    def test_invalid_utf8_file_reports_error(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bad.txt"
+            path.write_bytes(b"\xff\xfe not valid utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = main([str(path)])
+            self.assertEqual(code, 2)
+            self.assertIn("error:", err.getvalue())
 
     def test_llm_without_key_fails_clearly(self) -> None:
         import os

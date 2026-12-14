@@ -46,9 +46,9 @@ Paste-ready. Keep the flat tone. Never promise a detector result. If a reply is 
 
 ## 6. "Windows 被 SmartScreen 拦了。"
 
-**EN:** The EXE is unsigned, so SmartScreen warns on first run. Build from source with the included `.spec`, or use Windows Defender's "More info → Run anyway". Signing needs a certificate; it is on the list but not in 0.6.0.
+**EN:** The EXE is unsigned, so SmartScreen warns on first run. Build from source with the included `.spec`, or use Windows Defender's "More info → Run anyway". Signing needs a certificate; it is on the list but not in 0.6.1.
 
-**ZH:** EXE 未签名，首次运行会触发 SmartScreen。可以用仓库里的 `.spec` 从源码构建，或点「更多信息 → 仍要运行」。签名需要证书，0.6.0 还没做。
+**ZH:** EXE 未签名，首次运行会触发 SmartScreen。可以用仓库里的 `.spec` 从源码构建，或点「更多信息 → 仍要运行」。签名需要证书，0.6.1 还没做。
 
 ---
 
@@ -76,11 +76,11 @@ Paste-ready. Keep the flat tone. Never promise a detector result. If a reply is 
 
 ---
 
-## 10. "65 个测试太少了吧。"
+## 10. "98 个测试太少了吧。"
 
-**EN:** They are targeted and deterministic: rewrite rules, masked-span restoration, timeline compilation, platform paths, and GUI wiring. Full suite runs in 0.38s with no network. More tests are welcome as PRs with a failing input.
+**EN:** They are targeted and deterministic: rewrite rules, masked-span restoration, timeline compilation, platform paths, and GUI wiring. Full suite runs in ~0.5s with no network. More tests are welcome as PRs with a failing input.
 
-**ZH:** 65 个是有针对性的确定性用例：改写规则、片段还原、时间线编译、平台路径和 GUI 接线。全套 0.38 秒、无网络。欢迎带失败输入提 PR 补测试。
+**ZH:** 98 个是有针对性的确定性用例：改写规则、片段还原、时间线编译、平台路径和 GUI 接线。全套约 0.5 秒、无网络。欢迎带失败输入提 PR 补测试。
 
 ---
 

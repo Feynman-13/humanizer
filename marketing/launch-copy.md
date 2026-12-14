@@ -2,7 +2,7 @@
 
 ## GitHub Release
 
-标题：`Humanizer Studio 0.6.0 — desktop app for Windows and macOS`
+标题：`Humanizer Studio 0.6.1 — desktop app for Windows and macOS`
 
 正文：
 
@@ -13,7 +13,7 @@
 > - Replay Studio: thought pauses, realistic keystroke intervals, occasional corrections, mouse drift, OBS record controls.
 > - Windows single-file EXE and macOS `.app` bundle included.
 >
-`risk 50.0 → 10.4` on the bundled sample with `--seed 7`. 65 tests, ~0.38s.
+`risk 50.0 → 10.4` on the bundled sample with `--seed 7`. 98 tests, ~0.5s.
 
 ## Product Hunt
 
@@ -41,7 +41,7 @@ Topics: `Developer Tools`, `Productivity`, `Writing`, `Open Source`, `Artificial
 >
 > The replay side compiles a deterministic script: thought-unit pauses from skewed ranges, keystroke intervals with log-normal jitter, common bigram speedups, occasional typo-then-backspace, mouse drift, and OBS start/stop control. `--dry-run` prints the exact script; the GUI lets you edit hesitation per thought unit and scrub the timeline.
 >
-> Numbers on the bundled sample with `--seed 7`: risk 50.0 → 10.4, perplexity 0.75 → 1.00, burstiness 0.16 → 0.75. 65 tests, ~0.38s. MIT.
+> Numbers on the bundled sample with `--seed 7`: risk 50.0 → 10.4, perplexity 0.75 → 1.00, burstiness 0.16 → 0.75. 98 tests, ~0.5s. MIT.
 >
 > Repo: https://github.com/Feynman-13/humanizer
 > 19.7s animated demo: https://raw.githubusercontent.com/Feynman-13/humanizer/main/showcase/preview.gif
@@ -56,7 +56,7 @@ Topics: `Developer Tools`, `Productivity`, `Writing`, `Open Source`, `Artificial
 
 > No API key, no network for the default engine. It masks protected spans before rewriting, generates candidates from different seeds, and keeps the one with the best proxy score. The replay compiler emits per-key delays, pauses, corrections and OBS control points; the GUI shows the timeline and lets you edit hesitation per thought unit.
 >
-> 65 tests. Windows EXE and macOS app bundle are on the releases page.
+> 98 tests. Windows EXE and macOS app bundle are on the releases page.
 
 ### r/writing / r/editing
 
@@ -79,7 +79,7 @@ Topics: `Developer Tools`, `Productivity`, `Writing`, `Open Source`, `Artificial
 1. `Most AI-humanizer tools are synonym lists. They leave the template intact and break URLs. So I built one that searches candidates, scores them on four writing signals, and protects code/links byte-for-byte.`
 2. `risk 50.0 → 10.4 / perplexity 0.75 → 1.00 / burstiness 0.16 → 0.75 on the bundled sample, reproducible with --seed 7. Local engine, zero deps, no API key.`
 3. `It also compiles a writing replay: skewed thought pauses, log-normal keystroke jitter, common-bigram speedups, occasional typo + backspace, mouse drift, OBS control.`
-4. `0.6.0 ships a desktop app: rewrite tab + replay studio tab, Windows EXE and macOS .app. 65 tests in 0.38s. MIT.`
+4. `0.6.1 ships a desktop app: rewrite tab + replay studio tab, Windows EXE and macOS .app. 98 tests in ~0.5s. MIT.`
 5. `Repo + 19.7s demo: https://github.com/Feynman-13/humanizer`
 
 ## LinkedIn
@@ -90,9 +90,9 @@ Topics: `Developer Tools`, `Productivity`, `Writing`, `Open Source`, `Artificial
 
 > 默认引擎零依赖、无账号、无 API Key。改写时生成多个候选，用四项写作信号评分取优；代码、链接、Markdown 结构按字节保护。
 >
-> 回放侧编译出逐键时间线：思考停顿、击键抖动、常见二元组加速、偶发打错再退格、鼠标漂移、OBS 录制控制。0.6.0 提供 Windows 单文件 EXE 和 macOS 程序包。
+> 回放侧编译出逐键时间线：思考停顿、击键抖动、常见二元组加速、偶发打错再退格、鼠标漂移、OBS 录制控制。0.6.1 提供 Windows 单文件 EXE 和 macOS 程序包。
 >
-> 65 个测试，MIT。仓库：https://github.com/Feynman-13/humanizer
+> 98 个测试，MIT。仓库：https://github.com/Feynman-13/humanizer
 
 ## 中文社区
 
@@ -104,8 +104,8 @@ Topics: `Developer Tools`, `Productivity`, `Writing`, `Open Source`, `Artificial
 
 - `我用代码模拟了“边想边打字”，录屏终于不像粘贴了`
 - `把 AI 味英文改成 human-written：零依赖本地工具实测`
-- `OBS 自动录制 + 拟真击键：写作回放器 0.6.0 演示`
+- `OBS 自动录制 + 拟真击键：写作回放器 0.6.1 演示`
 
 ### 公众号摘要
 
-> 一个本地运行的英文改写引擎，外加能把成稿按真实击键节奏“打”进 Word 的回放器。没有账号，没有 API Key，65 个测试，0.38 秒跑完。
+> 一个本地运行的英文改写引擎，外加能把成稿按真实击键节奏“打”进 Word 的回放器。没有账号，没有 API Key，98 个测试，约 0.5 秒跑完。

@@ -1,4 +1,4 @@
-# Email sequence — 0.6.0
+# Email sequence — 0.6.1
 
 Five touches. Send from a personal address, not a no-reply mailbox. Replace `{{name}}`, `{{repo_url}}`, `{{download_url}}`. Plain text only; no tracking pixels.
 
@@ -6,14 +6,15 @@ Five touches. Send from a personal address, not a no-reply mailbox. Replace `{{n
 
 ## 1. D0 — launch
 
-**Subject (EN):** Humanizer Studio 0.6.0 — local rewrite + keystroke replay  
-**Subject (ZH):** Humanizer Studio 0.6.0：本地改写 + 拟真击键回放  
+**Subject (EN):** Humanizer Studio 0.6.1 — local rewrite + keystroke replay
+
+**Subject (ZH):** Humanizer Studio 0.6.1：本地改写 + 拟真击键回放
 **Preview:** No upload, no API key, one window for both jobs.
 
 ```
 {{name}},
 
-Shipped 0.6.0 today. It does two things locally:
+Shipped 0.6.1 today. It does two things locally:
 
 1. Rewrite template-shaped English with multiple candidates and four writing signals. Code, links, Markdown and HTML tags are masked before rewriting and restored byte-for-byte.
 2. Replay the result as real keystrokes — pauses by clause/sentence/paragraph, log-normal jitter, and occasional type-then-correct sequences.
@@ -21,7 +22,7 @@ Shipped 0.6.0 today. It does two things locally:
 Desktop build: one window for rewrite and replay. Windows EXE and macOS .app are on the release page.
 
 Numbers from the bundled sample, not a promise:
-risk 50.0 -> 10.4 | perplexity 0.75 -> 1.00 | burstiness 0.16 -> 0.75 | 65 tests in 0.38s
+risk 50.0 -> 10.4 | perplexity 0.75 -> 1.00 | burstiness 0.16 -> 0.75 | 98 tests in ~0.5s
 
 {{download_url}}
 Source/docs: {{repo_url}}
@@ -55,7 +56,7 @@ What is deterministic: a fixed seed reproduces the same rewrite, and `--dry-run`
 If you want to see the mechanism rather than the claim:
 {{repo_url}}#how-it-works
 
-The 19.7s demo GIF is at the top of the showcase page. It is a real replay, not a sped-up paste.
+The demo GIF at the top of the showcase page plays ~7.6s (960x420, 84 frames); the underlying replay timeline is 19.7s. It is a real replay, not a sped-up paste.
 
 — Feynman
 Unsubscribe: {{unsubscribe_url}}
@@ -82,7 +83,7 @@ Write the passage in the Rewrite tab. Send it to Replay. Click Analyze/compile. 
 For OBS, enable WebSocket v5 and the desktop app will start/stop recording around the typing. No cloud service in the loop.
 
 CLI equivalent:
-  python -m humanizer.replay --dry-run --text essay.txt
+  python -m humanizer.replay --dry-run essay.txt
 
 Desktop guide: {{repo_url}}/blob/main/docs/desktop.md
 

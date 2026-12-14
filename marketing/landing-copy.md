@@ -15,10 +15,10 @@ H1: `让 AI 文本有人写的节奏`
 副标题：`本地改写 + 拟真击键回放。零依赖、无账号、无 API Key。`
 
 指标条：
-`risk 50.0 → 10.4` · `perplexity 0.75 → 1.00` · `burstiness 0.16 → 0.75` · `65 tests / 0.38s`
+`risk 50.0 → 10.4` · `perplexity 0.75 → 1.00` · `burstiness 0.16 → 0.75` · `98 tests / ~0.5s`
 
 CTA 主按钮：`下载桌面版` → GitHub Releases
-CTA 次按钮：`看 19.7 秒演示` → `showcase/preview.gif`
+CTA 次按钮：`看 7.6 秒演示 GIF` → `showcase/preview.gif`（GIF 播放约 7.6 秒；19.7 秒是回放脚本时间线，不是 GIF 时长）
 第三链接：`在 GitHub 看源码` → 仓库首页
 
 ## 三个卖点
@@ -52,7 +52,7 @@ CTA 次按钮：`看 19.7 秒演示` → `showcase/preview.gif`
 ```bash
 python -m pip install -e .
 python -m humanizer essay.txt --seed 7 --intensity 0.85
-python -m humanizer.replay --dry-run --text essay.txt
+python -m humanizer.replay --dry-run essay.txt
 ```
 
 桌面版：`pip install -e '.[desktop]'` 后运行 `humanizer-studio`。
@@ -71,4 +71,4 @@ python -m humanizer.replay --dry-run --text essay.txt
 
 ## 页脚
 
-`MIT · Python 3.10+ · 65 tests · Windows + macOS`
+`MIT · Python 3.10+ · 98 tests · Windows + macOS`

@@ -4,13 +4,13 @@
 
 | 文件 | 用途 | 规格 |
 | --- | --- | --- |
-| `showcase/preview.gif` | README 首屏、论坛帖、Product Hunt | 19.7s 回放动画，当前仓库已有 |
+| `showcase/preview.gif` | README 首屏、论坛帖、Product Hunt | 7.6s 回放动画（960×420、84 帧；对应脚本时间线 19.7s），当前仓库已有 |
 | `marketing/shots/desktop-rewrite.png` | 落地页、Release、DM | 1440×900，桌面版改写页，显示四项指标 |
 | `marketing/shots/desktop-replay.png` | 落地页、Release | 1440×900，回放页时间轴 + 思考表 |
 | `marketing/shots/cli-diff.txt` | 文档与帖子 | 固定 seed 7 的前后对照 |
 | `marketing/video/replay-compare.mp4` | B站 / X 短视频 | 3 分钟，普通粘贴 vs 回放并排 |
 
-截图统一深色主题，窗口标题保留 `Humanizer Studio 0.6.0`，不裁掉状态栏。GIF 直链用于外帖，避免平台二次压缩。
+截图统一深色主题，窗口标题保留 `Humanizer Studio 0.6.1`，不裁掉状态栏。GIF 直链用于外帖，避免平台二次压缩。
 
 ## 刷新 GIF 和可复现数据
 

@@ -21,10 +21,16 @@ jobs:
             script: scripts/build_windows.ps1
             artifact: dist/Humanizer-Studio-Windows.zip
             name: Humanizer-Studio-Windows
-          - os: macos-latest
+          - os: macos-13
             script: scripts/build_macos.sh
-            artifact: dist/Humanizer-Studio-macOS.zip
-            name: Humanizer-Studio-macOS
+            artifact: dist/Humanizer-Studio-macOS-Intel.zip
+            name: Humanizer-Studio-macOS-Intel
+            source_artifact: dist/Humanizer-Studio-macOS.zip
+          - os: macos-14
+            script: scripts/build_macos.sh
+            artifact: dist/Humanizer-Studio-macOS-AppleSilicon.zip
+            name: Humanizer-Studio-macOS-AppleSilicon
+            source_artifact: dist/Humanizer-Studio-macOS.zip
 
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +47,10 @@ jobs:
           else
             bash scripts/build_macos.sh python3
           fi
+      - name: Name macOS archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: mv "${{ matrix.source_artifact }}" "${{ matrix.artifact }}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}

@@ -84,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _force_utf8() -> None:
     """Avoid cp936 errors when Windows stdout meets an em dash."""
-    for stream in (sys.stdout, sys.stderr):
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):  # pragma: no cover - redirected stream
@@ -239,14 +239,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.batch:
         return _batch(args, config)
 
-    text = _read(args.input)
-    if not text.strip():
-        print("error: no input text", file=sys.stderr)
-        return 2
-
     try:
+        text = _read(args.input)
+        if not text.strip():
+            print("error: no input text", file=sys.stderr)
+            return 2
         result, passes = _rewrite(text, config, args)
-    except (RuntimeError, OSError) as exc:
+    except (RuntimeError, OSError, UnicodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

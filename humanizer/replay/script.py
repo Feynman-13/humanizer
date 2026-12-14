@@ -123,75 +123,149 @@ def save_script(script: ReplayScript, path: str | Path) -> None:
     )
 
 
+def _invalid(message: str) -> ValueError:
+    return ValueError(f"invalid script JSON: {message}")
+
+
+def _number(value: object, path: str) -> float | int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _invalid(f"{path} must be a number")
+    return value
+
+
 def load_script(path: str | Path) -> ReplayScript:
-    """Rebuild a script from a previously exported JSON file."""
+    """Rebuild a script from a previously exported JSON file.
+
+    Bad shape raises ValueError naming the field, so the CLI reports it as a
+    clean error instead of leaking KeyError/TypeError tracebacks.
+    """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    thoughts = tuple(
-        Thought(
-            span=t["span"],
-            intent=t["intent"],
-            boundary=t["boundary"],
-            hesitation=t["hesitation"],
-            revise=t.get("revise", False),
-        )
-        for t in data["thoughts"]
-    )
-    plan = ThinkingPlan(
-        thoughts, source=data.get("source", "script"), model=data.get("model")
-    )
-    actions: list[Action] = []
-    for a in data["actions"]:
-        strokes = tuple(Stroke(s["key"], int(s["delay_ms"])) for s in a.get("strokes", []))
-        actions.append(
-            Action(
-                kind=a["kind"],
-                label=a.get("label", ""),
-                strokes=strokes,
-                pause_ms=int(a.get("pause_ms", 0)),
-                control=a.get("control"),
-                activity=a.get("activity"),
-                activity_data=tuple(a.get("activity_data", ())),
+    if not isinstance(data, dict):
+        raise _invalid("top level must be an object")
+
+    raw_thoughts = data.get("thoughts")
+    raw_actions = data.get("actions")
+    if not isinstance(raw_thoughts, list):
+        raise _invalid("'thoughts' must be a list")
+    if not isinstance(raw_actions, list):
+        raise _invalid("'actions' must be a list")
+
+    thoughts: list[Thought] = []
+    for i, item in enumerate(raw_thoughts):
+        where = f"thoughts[{i}]"
+        if not isinstance(item, dict):
+            raise _invalid(f"{where} must be an object")
+        for field in ("span", "intent", "boundary", "hesitation"):
+            if field not in item:
+                raise _invalid(f"{where} missing '{field}'")
+        for field in ("span", "intent"):
+            if not isinstance(item[field], str):
+                raise _invalid(f"{where}.{field} must be a string")
+        if item["boundary"] not in ("paragraph", "sentence", "clause", "continuation"):
+            raise _invalid(f"{where}.boundary is invalid")
+        hesitation = _number(item["hesitation"], f"{where}.hesitation")
+        revise = item.get("revise", False)
+        if not isinstance(revise, bool):
+            raise _invalid(f"{where}.revise must be a boolean")
+        thoughts.append(
+            Thought(
+                span=item["span"],
+                intent=item["intent"],
+                boundary=item["boundary"],
+                hesitation=float(hesitation),
+                revise=revise,
             )
         )
-    return ReplayScript(
-        tuple(actions), plan, data.get("seed"), float(data.get("speed", 1.0))
-    )
+
+    source = data.get("source", "script")
+    model = data.get("model")
+    if not isinstance(source, str) or (model is not None and not isinstance(model, str)):
+        raise _invalid("'source' and 'model' must be strings")
+    seed = data.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise _invalid("'seed' must be an integer or null")
+    speed = _number(data.get("speed", 1.0), "'speed'")
+    if speed <= 0:
+        raise _invalid("'speed' must be greater than zero")
+
+    actions: list[Action] = []
+    for i, item in enumerate(raw_actions):
+        where = f"actions[{i}]"
+        if not isinstance(item, dict):
+            raise _invalid(f"{where} must be an object")
+        kind = item.get("kind")
+        if kind not in ("type", "pause", "control", "activity"):
+            raise _invalid(f"{where}.kind is invalid")
+        label = item.get("label", "")
+        if not isinstance(label, str):
+            raise _invalid(f"{where}.label must be a string")
+        raw_strokes = item.get("strokes", [])
+        if not isinstance(raw_strokes, list):
+            raise _invalid(f"{where}.strokes must be a list")
+        strokes: list[Stroke] = []
+        for j, stroke in enumerate(raw_strokes):
+            sw = f"{where}.strokes[{j}]"
+            if not isinstance(stroke, dict):
+                raise _invalid(f"{sw} must be an object")
+            if "key" not in stroke or "delay_ms" not in stroke:
+                raise _invalid(f"{sw} needs 'key' and 'delay_ms'")
+            if not isinstance(stroke["key"], str):
+                raise _invalid(f"{sw}.key must be a string")
+            delay = _number(stroke["delay_ms"], f"{sw}.delay_ms")
+            strokes.append(Stroke(stroke["key"], int(delay)))
+        pause_ms = _number(item.get("pause_ms", 0), f"{where}.pause_ms")
+        control = item.get("control")
+        activity = item.get("activity")
+        if control is not None and not isinstance(control, str):
+            raise _invalid(f"{where}.control must be a string or null")
+        if activity is not None and not isinstance(activity, str):
+            raise _invalid(f"{where}.activity must be a string or null")
+        raw_data = item.get("activity_data", ())
+        if not isinstance(raw_data, (list, tuple)):
+            raise _invalid(f"{where}.activity_data must be a list")
+        activity_data = [
+            int(_number(value, f"{where}.activity_data[]")) for value in raw_data
+        ]
+        actions.append(
+            Action(
+                kind=kind,
+                label=label,
+                strokes=tuple(strokes),
+                pause_ms=int(pause_ms),
+                control=control,
+                activity=activity,
+                activity_data=tuple(activity_data),
+            )
+        )
+
+    plan = ThinkingPlan(tuple(thoughts), source=source, model=model)
+    return ReplayScript(tuple(actions), plan, seed, float(speed))
 
 
 def respeed_script(script: ReplayScript, speed: float) -> ReplayScript:
-    """Retarget a compiled script to another speed without re-planning.
+    """Recompile from the saved plan at *speed* — deterministic, no drift.
 
-    Delays were divided by the original speed when the script was compiled, so
-    scaling by ``old / new`` preserves the whole timeline shape. Backspace and
-    reaction bumps scale with everything else.
+    Re-scaling floored delays loses information: a delay already clamped at its
+    floor cannot be recovered by multiplying. Re-running the same seeded
+    compiler on the source text gives the exact timeline ``compile_script``
+    would have produced at the new speed.
     """
-    factor = script.speed / max(0.1, float(speed))
-    scale = lambda value: int(max(1, round(value * factor))) if value else 0
-    actions = [
-        replace(
-            action,
-            strokes=tuple(
-                Stroke(stroke.key, scale(stroke.delay_ms))
-                for stroke in action.strokes
-            ),
-            pause_ms=scale(action.pause_ms),
-        )
-        for action in script.actions
-    ]
-    return replace(script, actions=tuple(actions), speed=float(speed))
+    new_speed = float(speed)
+    text = "".join(t.span for t in script.plan.thoughts)
+    with_obs = any(
+        a.kind == "control" and a.control == "record.start"
+        for a in script.actions
+    )
+    return compile_script(
+        text, script.plan, seed=script.seed, speed=new_speed, with_obs=with_obs
+    )
 
 
 def with_record_controls(script: ReplayScript) -> ReplayScript:
-    """Ensure a loaded script has OBS start/stop beats at its two ends."""
-    starts = any(a.kind == "control" and a.control == "record.start" for a in script.actions)
-    stops = any(a.kind == "control" and a.control == "record.stop" for a in script.actions)
-    if starts and stops:
-        return script
-    actions = list(script.actions)
-    if not stops:
-        actions.append(Action("control", "stop OBS recording", control="record.stop"))
-    if not starts:
-        actions.insert(0, Action("control", "start OBS recording", control="record.start"))
+    """Normalise controls: exactly one start at index 0, one stop at the end."""
+    actions = [a for a in script.actions if a.kind != "control"]
+    actions.insert(0, Action("control", "start OBS recording", control="record.start"))
+    actions.append(Action("control", "stop OBS recording", control="record.stop"))
     return replace(script, actions=tuple(actions))
 
 

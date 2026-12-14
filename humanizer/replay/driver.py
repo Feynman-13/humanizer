@@ -50,7 +50,7 @@ def _send(stroke_key: str) -> None:
             import pyperclip  # type: ignore
         except ImportError as exc:  # pragma: no cover - depends on host install
             raise RuntimeError(
-                "non-ASCII text needs pyperclip; pip install pyautogui"
+                "non-ASCII text needs pyperclip; pip install pyperclip"
             ) from exc
         pyperclip.copy(stroke_key)
         from ..platform import paste_keys
@@ -71,7 +71,7 @@ class ObsHook:
 def _wait(seconds: float, stop_event: threading.Event | None) -> bool:
     """Sleep in small slices so a stop request lands between keys, not after."""
     if seconds <= 0:
-        return stop_event is None or not stop_event.is_set()
+        return stop_event is not None and stop_event.is_set()
     if stop_event is None:
         time.sleep(seconds)
         return False
@@ -94,7 +94,10 @@ def execute(
 
     if not dry_run and focus_title:
         if not focus_window(focus_title):
-            print(f"warn: no window matched '{focus_title}'", file=sys.stderr)
+            raise RuntimeError(
+                f"could not focus a window matching '{focus_title}'; "
+                "open it or pass a different --focus-title"
+            )
 
     if not dry_run and countdown > 0:
         for remaining in range(int(countdown), 0, -1):
@@ -104,45 +107,54 @@ def execute(
             if _wait(1.0, stop_event):
                 return
 
-    for index, action in enumerate(script.actions):
-        if stopped():
-            return
-        if on_action:
-            on_action(index, action)
-        if action.kind == "control":
-            if not dry_run and obs is not None:
-                if action.control == "record.start":
-                    obs.start()
-                elif action.control == "record.stop":
-                    obs.stop()
-            continue
-        if action.kind == "pause":
-            if not dry_run and _wait(action.pause_ms / 1000.0, stop_event):
-                return
-            continue
-        if action.kind == "activity":
-            if not dry_run:
-                drifting = action.activity == "mouse_drift"
-                dx, dy = action.activity_data if len(action.activity_data) == 2 else (0, 0)
-                if drifting and (dx or dy) and pyautogui is not None:
-                    pyautogui.moveRel(dx, dy, duration=0.25)
-                # Always restore the cursor, even when the stop lands mid-glance.
-                if stopped() and drifting and pyautogui is not None and (dx or dy):
-                    pyautogui.moveRel(-dx, -dy, duration=0.2)
-                    return
-                interrupted = _wait(action.pause_ms / 1000.0, stop_event)
-                if drifting and (dx or dy) and pyautogui is not None:
-                    pyautogui.moveRel(-dx, -dy, duration=0.2)
-                if interrupted:
-                    return
-            continue
-        for stroke in action.strokes:
+    recording = False
+    try:
+        for index, action in enumerate(script.actions):
             if stopped():
                 return
-            if not dry_run and _wait(stroke.delay_ms / 1000.0, stop_event):
-                return
-            if not dry_run:
-                _send(stroke.key)
+            if on_action:
+                on_action(index, action)
+            if action.kind == "control":
+                if not dry_run and obs is not None:
+                    if action.control == "record.start":
+                        obs.start()
+                        recording = True
+                    elif action.control == "record.stop":
+                        if recording:
+                            recording = False
+                            obs.stop()
+                continue
+            if action.kind == "pause":
+                if not dry_run and _wait(action.pause_ms / 1000.0, stop_event):
+                    return
+                continue
+            if action.kind == "activity":
+                if not dry_run:
+                    drifting = action.activity == "mouse_drift"
+                    dx, dy = action.activity_data if len(action.activity_data) == 2 else (0, 0)
+                    if drifting and (dx or dy) and pyautogui is not None:
+                        pyautogui.moveRel(dx, dy, duration=0.25)
+                    # Always restore the cursor, even when the stop lands mid-glance.
+                    if stopped() and drifting and pyautogui is not None and (dx or dy):
+                        pyautogui.moveRel(-dx, -dy, duration=0.2)
+                        return
+                    interrupted = _wait(action.pause_ms / 1000.0, stop_event)
+                    if drifting and (dx or dy) and pyautogui is not None:
+                        pyautogui.moveRel(-dx, -dy, duration=0.2)
+                    if interrupted:
+                        return
+                continue
+            for stroke in action.strokes:
+                if stopped():
+                    return
+                if not dry_run and _wait(stroke.delay_ms / 1000.0, stop_event):
+                    return
+                if not dry_run:
+                    _send(stroke.key)
+    finally:
+        if recording and obs is not None:
+            recording = False
+            obs.stop()
 
 
 def format_timeline(script: ReplayScript) -> str:

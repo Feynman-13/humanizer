@@ -10,6 +10,7 @@ from unittest.mock import patch
 from humanizer.replay import compile_script, heuristic_plan, load_script, save_script, simulate_typing
 from humanizer.replay import timing
 from humanizer.replay.driver import execute, format_timeline
+from humanizer.replay.models import Action, ReplayScript, ThinkingPlan
 from humanizer.replay.visual import COLORS, layout
 
 TEXT = (
@@ -69,6 +70,18 @@ class ActivityTests(unittest.TestCase):
         seen: list[str] = []
         execute(self.script, dry_run=True, countdown=0, on_action=lambda i, a: seen.append(a.kind))
         self.assertEqual(seen.count("activity"), 3)
+
+    def test_zero_ms_activity_pause_does_not_abort(self) -> None:
+        script = ReplayScript((
+            Action("activity", "zero glance", pause_ms=0, activity="glance"),
+            Action("pause", "second beat", pause_ms=0),
+        ), ThinkingPlan(()), seed=1, speed=1.0)
+        seen: list[str] = []
+        execute(
+            script, dry_run=False, countdown=0,
+            on_action=lambda i, a: seen.append(a.kind),
+        )
+        self.assertEqual(seen, ["activity", "pause"])
 
     def test_timeline_and_visual_include_activity(self) -> None:
         text = format_timeline(self.script)

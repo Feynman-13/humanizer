@@ -78,6 +78,9 @@ if sys.platform == "darwin":
             "CFBundleName": "Humanizer Studio",
             "CFBundleDisplayName": "Humanizer Studio",
             "NSHighResolutionCapable": True,
+            "NSAppleEventsUsageDescription": (
+                "Humanizer Studio sends keystrokes to the window you choose for replay."
+            ),
             "LSMinimumSystemVersion": "11.0",
         },
     )

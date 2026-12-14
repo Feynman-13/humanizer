@@ -26,7 +26,7 @@ python -m humanizer examples/sample_input.txt --seed 7 --intensity 0.85
 - **保护段落**：行内代码、代码块、Markdown 链接、HTML 标签和裸 URL 先遮罩，改完逐字节还原。
 - **可测量**：每次运行都输出改写前后的风险分、困惑度代理、句长突发性和编辑明细；`--json` 输出结构化报告。
 - **可复现**：`--seed` 固定结果；不给种子则每次重新抽样。
-- **可读**：纯函数、类型化数据类、小模块、61 个单元测试；核心变换都有说明“为什么”的注释。
+- **可读**：纯函数、类型化数据类、小模块、98 个单元测试；核心变换都有说明“为什么”的注释。
 - **零强制依赖**：仅用标准库，Python 3.10+。
 
 ## 安装
@@ -69,7 +69,7 @@ python -m humanizer essay.txt --score
 # 结构化报告
 python -m humanizer essay.txt --json 2> report.json
 
-# 统一 diff
+# 统一 diff 写到 stderr；改写文本仍在 stdout
 python -m humanizer essay.txt --diff
 
 # 迭代到分数不再下降
@@ -86,17 +86,16 @@ python -m humanizer --batch drafts/ --out-dir rewritten/
 | `--candidates` | `5` | 每段生成的候选数，取最优者 |
 | `--target-burstiness` | `0.72` | 句长变化激进度 |
 | `--no-colloquial` / `--no-opinions` / `--no-rhythm` / `--no-punctuation` | 开启 | 关闭单个变换 |
-| `--protect 正则` | — | 追加保护段落模式，可重复 |
 | `--llm` | 关闭 | 用 OpenAI 兼容后端替代本地规则 |
 | `--model`, `--base-url` | 服务商默认 | 后端配置 |
 | `--score`, `--diff`, `--json` | 关闭 | 分析 / diff / 结构化报告 |
-| `--budget`, `--max-passes` | `0`, `1` | 带分数上限的迭代改写 |
+| `--budget`, `--max-passes` | `None`, `3` | 带可选分数上限的迭代改写（默认不设上限） |
 | `--batch`, `--out-dir` | — | 目录模式 |
 | `-q, --quiet` | 关闭 | 不输出 stderr 报告 |
 
 ## 工作流程
 
-1. **保护**：遮罩代码块、行内代码、Markdown 链接、HTML 标签、URL，以及 `--protect` 指定的模式。
+1. **保护**：遮罩代码块、行内代码、Markdown 链接、HTML 标签、URL，以及 Python API `HumanizeConfig.protected_patterns` 指定的模式（命令行没有 `--protect` 参数）。
 2. **分段**：按空行切分，标题、列表和段落各自处理。
 3. **变换**：四个纯函数依次执行：
    - `replace_ai_phrases` — 约 40 条机器模板（`furthermore`、`navigate the complexities of`、`it is important to note that`……）替换为词性匹配的口语表达。
@@ -115,7 +114,10 @@ from humanizer import humanize, HumanizeConfig, measure
 from humanizer.detector import simulate_detectors
 
 text = open("essay.txt", encoding="utf-8").read()
-config = HumanizeConfig(intensity=0.85, seed=7, candidates=8)
+config = HumanizeConfig(
+    intensity=0.85, seed=7, candidates=8,
+    protected_patterns=[r"\bSKU-\d+\b", r"@\w+\b"],  # 额外保护、不参与改写的片段
+)
 result = humanize(text, config)
 
 print(result.text)
@@ -209,7 +211,7 @@ execute(replay, dry_run=True)   # 去掉 dry_run 就真正开始打字
 
 ```bash
 python -m unittest discover -s tests -v
-# 65 个用例，约 0.4 秒，无网络、无 API Key
+# 98 个用例，约 0.5 秒，无网络、无 API Key
 ```
 
 ## 许可

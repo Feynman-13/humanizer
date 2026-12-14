@@ -196,8 +196,10 @@ class ReplayApp(ttk.Frame):
         self.analyze_btn = ttk.Button(actions, text="Analyze / compile", command=self._analyze)
         self.analyze_btn.pack(side="left")
         ttk.Button(actions, text="Save JSON", command=self._save).pack(side="left", padx=5)
-        ttk.Button(actions, text="Load JSON", command=self._load).pack(side="left")
-        ttk.Button(actions, text="Clear", command=self._clear).pack(side="left", padx=5)
+        self.load_btn = ttk.Button(actions, text="Load JSON", command=self._load)
+        self.load_btn.pack(side="left")
+        self.clear_btn = ttk.Button(actions, text="Clear", command=self._clear)
+        self.clear_btn.pack(side="left", padx=5)
 
         thoughts = ttk.LabelFrame(
             parent, text="3  Thought stream — double-click to edit hesitation", padding=6
@@ -306,6 +308,8 @@ class ReplayApp(ttk.Frame):
 
     def set_source(self, text: str) -> None:
         """Replace the source text from another tab and drop the stale script."""
+        if self.running:
+            return
         self._set_source(text)
         self.plan = None
         self.script = None
@@ -397,6 +401,8 @@ class ReplayApp(ttk.Frame):
         self.status.set(f"saved {path}")
 
     def _load(self) -> None:
+        if self.running:
+            return
         path = filedialog.askopenfilename(filetypes=[("JSON script", "*.json")])
         if not path:
             return
@@ -411,6 +417,8 @@ class ReplayApp(ttk.Frame):
         self._set_source(self._source_text)
         if loaded.seed is not None:
             self.seed.set(str(loaded.seed))
+        else:
+            self.seed.set("")
         self.speed.set(loaded.speed)
         self.with_obs.set(any(a.kind == "control" for a in loaded.actions))
         self.use_llm.set(loaded.plan.source == "llm")
@@ -419,6 +427,8 @@ class ReplayApp(ttk.Frame):
         self.status.set(f"loaded {path}")
 
     def _clear(self) -> None:
+        if self.running:
+            return
         self._set_source("")
         self.plan = None
         self.script = None
@@ -517,6 +527,8 @@ class ReplayApp(ttk.Frame):
         self.analyze_btn.configure(
             state="disabled" if busy or self.analyzing else "normal"
         )
+        self.load_btn.configure(state=state)
+        self.clear_btn.configure(state=state)
 
     def _start_run(self) -> None:
         self._start(dry=False)
@@ -530,6 +542,34 @@ class ReplayApp(ttk.Frame):
         if not self._sync_options_script():
             messagebox.showinfo("Replay", "Source or options changed — analyze first.")
             return
+        script_snapshot = self.script
+        focus = self.focus_title.get().strip() or None
+        if not dry and focus:
+            try:
+                focused = driver.focus_window(focus)
+            except Exception as exc:
+                messagebox.showerror("Window focus failed", str(exc))
+                return
+            if not focused:
+                messagebox.showerror(
+                    "Window focus failed",
+                    f"No window matching '{focus}' was found. Replay aborted.",
+                )
+                return
+            focus = None  # already focused on the UI thread
+        if not dry and any(
+            len(stroke.key) != 1 or ord(stroke.key) >= 128
+            for action in script_snapshot.actions
+            for stroke in action.strokes
+        ):
+            try:
+                import pyperclip  # noqa: F401  (preflight before any key or OBS action)
+            except ImportError:
+                messagebox.showerror(
+                    "pyperclip missing",
+                    "Non-ASCII text needs pyperclip; pip install pyperclip to replay.",
+                )
+                return
         obs: ObsController | None = None
         if self.with_obs.get() and not dry:
             obs = ObsController(
@@ -548,8 +588,6 @@ class ReplayApp(ttk.Frame):
         self._set_busy(True)
         self.analyze_btn.configure(state="disabled")
         self.status.set("previewing" if dry else "replaying")
-        script_snapshot = self.script
-        focus = self.focus_title.get().strip() or None
         countdown = 0 if dry else parse_countdown(self.countdown.get())
 
         def work() -> None:
@@ -586,12 +624,15 @@ class ReplayApp(ttk.Frame):
         try:
             while True:
                 event = self.events.get_nowait()
+                script = self.script  # snapshot per event; a run may outlive its script
                 if event[0] == "action":
+                    if script is None:
+                        continue
                     index = event[1]
                     self.active_index = index
                     if 0 <= index < len(self.segments):
                         self.playhead_ms = self.segments[index].start_ms
-                    self.status.set(f"{index + 1}/{len(self.script.actions)}  {event[2].label[:52]}")
+                    self.status.set(f"{index + 1}/{len(script.actions)}  {event[2].label[:52]}")
                     self._draw_playhead()
                 elif event[0] == "status":
                     self.status.set(event[1])

@@ -8,7 +8,8 @@ import unittest
 
 from humanizer.replay import driver
 from humanizer.replay.models import Action, ReplayScript, Stroke, ThinkingPlan, Thought
-from humanizer.replay.script import compile_script
+from humanizer.replay.driver import format_timeline
+from humanizer.replay.script import compile_script, respeed_script
 from humanizer.replay.visual import format_duration, layout, thought_rows, ticks
 
 
@@ -42,6 +43,12 @@ class VisualTests(unittest.TestCase):
         self.assertAlmostEqual(marks[-1].x, 900)
         self.assertEqual(marks[0].label, "0ms")
         self.assertEqual(marks[-1].label, "17.0s")
+
+    def test_respeed_keeps_timeline_and_dry_run_format(self) -> None:
+        text = format_timeline(respeed_script(_script(), 2.0))
+        self.assertIn("total", text)
+        self.assertIn("OBS  record.start", text)
+        self.assertIn("OBS  record.stop", text)
 
     def test_format_duration(self) -> None:
         self.assertEqual(format_duration(820), "820ms")

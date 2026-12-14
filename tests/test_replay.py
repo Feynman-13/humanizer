@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import random
 import unittest
 from pathlib import Path
@@ -114,6 +115,89 @@ class ReplayTests(unittest.TestCase):
                 compile_script(SAMPLE, heuristic_plan(SAMPLE, seed=1), seed=1)
             ),
         )
+
+
+class LoadScriptValidationTests(unittest.TestCase):
+    def _load(self, payload: object) -> None:
+        with patch.object(Path, "read_text", return_value=json.dumps(payload)):
+            load_script("broken.json")
+
+    def test_top_level_and_required_lists(self) -> None:
+        bad = (
+            [], 42, "text", {},
+            {"thoughts": []},
+            {"actions": []},
+            {"thoughts": {}, "actions": []},
+            {"thoughts": [], "actions": {}},
+        )
+        for payload in bad:
+            with self.subTest(payload=payload):
+                with self.assertRaisesRegex(ValueError, "invalid script JSON"):
+                    self._load(payload)
+
+    def test_thought_fields_validated(self) -> None:
+        good = {
+            "span": "Hi.", "intent": "greet",
+            "boundary": "sentence", "hesitation": 0.2,
+        }
+        bad: list[dict] = []
+        for field in ("span", "intent", "boundary", "hesitation"):
+            item = dict(good)
+            del item[field]
+            bad.append(item)
+        bad.extend((
+            {**good, "span": 7},
+            {**good, "boundary": "unknown"},
+            {**good, "hesitation": "slow"},
+            {**good, "revise": "yes"},
+            "not an object",
+        ))
+        for item in bad:
+            with self.subTest(item=item):
+                with self.assertRaisesRegex(ValueError, "invalid script JSON"):
+                    self._load({"thoughts": [item], "actions": []})
+
+    def test_action_fields_validated(self) -> None:
+        bad_actions = (
+            "not an object",
+            {"kind": "bogus"},
+            {"kind": "type", "strokes": {}},
+            {"kind": "type", "strokes": [{"key": "a"}]},
+            {"kind": "type", "strokes": [{"key": 1, "delay_ms": 10}]},
+            {"kind": "type", "strokes": [{"key": "a", "delay_ms": "10"}]},
+            {"kind": "pause", "pause_ms": "5"},
+            {"kind": "control", "control": 3},
+            {"kind": "activity", "activity_data": {}},
+        )
+        for action in bad_actions:
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(ValueError, "invalid script JSON"):
+                    self._load({"thoughts": [], "actions": [action]})
+
+    def test_metadata_validated(self) -> None:
+        base = {"thoughts": [], "actions": []}
+        bad = (
+            {**base, "seed": "7"},
+            {**base, "speed": "fast"},
+            {**base, "speed": 0},
+            {**base, "source": 1},
+        )
+        for payload in bad:
+            with self.subTest(payload=payload):
+                with self.assertRaisesRegex(ValueError, "invalid script JSON"):
+                    self._load(payload)
+
+    def test_malformed_json_raises_value_error(self) -> None:
+        with patch.object(Path, "read_text", return_value="{not json"):
+            with self.assertRaises(ValueError):
+                load_script("broken.json")
+
+    def test_cli_reports_invalid_script_as_error_and_exit_2(self) -> None:
+        with patch.object(Path, "read_text", return_value='{"thoughts": []}'):
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                rc = replay_main(["--from-script", "broken.json"])
+        self.assertEqual(rc, 2)
+        self.assertIn("invalid script JSON", err.getvalue())
 
 
 if __name__ == "__main__":

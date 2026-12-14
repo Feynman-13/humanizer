@@ -24,6 +24,10 @@ from .transforms import (
 # match, so protected code/links cannot be rewritten mid-transform.
 _PLACEHOLDER_FMT = "\x00\x01H{}\x00"
 
+# Sentence punctuation a bare URL may end with. Peel it off before hiding so
+# cleanup and punctuation variation still see it; restoration puts it back.
+_URL_TRAILING_PUNCT = ".,;:!?)]}"
+
 
 @dataclass(frozen=True)
 class HumanizeResult:
@@ -55,6 +59,17 @@ def _protect(text: str, config: HumanizeConfig) -> tuple[str, dict[str, str]]:
         nonlocal counter
         key = _PLACEHOLDER_FMT.format(counter)
         counter += 1
+        matched = match.group(0)
+        # A bare URL's regex swallows the sentence punctuation that follows it.
+        # Leave that punctuation outside the placeholder so cleanup and
+        # punctuation transforms still see it, then restore it verbatim.
+        if matched.startswith(("http://", "https://")):
+            trailing = ""
+            while matched and matched[-1] in _URL_TRAILING_PUNCT:
+                trailing = matched[-1] + trailing
+                matched = matched[:-1]
+            store[key] = matched
+            return key + trailing
         store[key] = match.group(0)
         return key
 
@@ -161,7 +176,7 @@ def _humanize_once(text: str, cfg: HumanizeConfig) -> HumanizeResult:
 
         pieces.append(current)
 
-    result = _clean(_restore("".join(pieces), store))
+    result = _restore(_clean("".join(pieces)), store)
     rewritten = measure(result)
     elapsed = (time.perf_counter() - started) * 1000.0
 

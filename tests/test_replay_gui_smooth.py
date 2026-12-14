@@ -8,6 +8,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from humanizer.replay import driver
+from dataclasses import replace
+
+from humanizer.replay import gui as replay_gui
 from humanizer.replay.gui import ReplayApp, options_match, parse_countdown
 from humanizer.replay.script import compile_script
 from humanizer.replay.planner import heuristic_plan
@@ -69,6 +72,38 @@ class GuiSmokeTests(unittest.TestCase):
             self.assertEqual(app.text.get("1.0", "end-1c"), TEXT)
             self.assertFalse(app.text.edit_modified())
             self.assertFalse(app.analyzing)
+
+            app._set_busy(True)
+            self.assertEqual(str(app.load_btn["state"]), "disabled")
+            self.assertEqual(str(app.clear_btn["state"]), "disabled")
+            app._set_busy(False)
+            self.assertEqual(str(app.load_btn["state"]), "normal")
+            self.assertEqual(str(app.clear_btn["state"]), "normal")
+
+            app.running = True
+            dialog = MagicMock(return_value="script.json")
+            with patch.object(replay_gui.filedialog, "askopenfilename", dialog):
+                app.set_source("different text")
+                app._clear()
+                app._load()
+            dialog.assert_not_called()
+            self.assertEqual(app.text.get("1.0", "end-1c"), TEXT)
+            app.running = False
+
+            # A queued action from an old run must not touch a cleared script.
+            app.script = None
+            app.status.set("unchanged")
+            app.events.put(("action", 0, MagicMock(label="typed")))
+            app._poll()
+            self.assertEqual(app.status.get(), "unchanged")
+
+            script = compile_script(TEXT, heuristic_plan(TEXT, seed=1), seed=1)
+            no_seed = replace(script, seed=None)
+            app.seed.set("99")
+            with patch.object(replay_gui.filedialog, "askopenfilename", return_value="script.json"), \
+                 patch.object(replay_gui.script_mod, "load_script", return_value=no_seed):
+                app._load()
+            self.assertEqual(app.seed.get(), "")
             root.update()
         finally:
             root.destroy()

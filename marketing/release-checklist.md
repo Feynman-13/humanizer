@@ -1,4 +1,4 @@
-# 0.6.0 release checklist
+# 0.6.1 release checklist
 
 Order matters. Verify each gate before moving to the next.
 
@@ -12,7 +12,7 @@ python -m compileall -q humanizer tests
 git status --short
 ```
 
-Expected: `65 tests`, `OK`, no compile errors. No untracked probe files in repo root.
+Expected: `98 tests`, `OK`, no compile errors. No untracked probe files in repo root.
 
 ## 2. Refresh generated assets
 
@@ -22,7 +22,7 @@ python showcase/build_preview.py
 python marketing/generate_og_card.py
 ```
 
-Expected: `showcase/index.html`, `docs/index.html`, `showcase/preview.gif` (19.7 s), `marketing/og-card.png` (1200x630). Check the GIF is not blank: `python -c "from PIL import Image; im=Image.open('showcase/preview.gif'); print(im.size, im.n_frames)"` → `(960, 540)` and >100 frames.
+Expected: `showcase/index.html`, `docs/index.html`, `showcase/preview.gif` (960x420, 84 frames, ~7.56 s playback), `marketing/og-card.png` (1200x630). The 19.7 s figure in the showcase is the source replay timeline, not GIF playback. Check the GIF is not blank: `python -c "from PIL import Image; im=Image.open('showcase/preview.gif'); d=[im.seek(i) or im.info.get('duration',0) for i in range(im.n_frames)]; print(im.size, im.n_frames, sum(d)/1000)"` → `(960, 420) 84 7.56`.
 
 ## 3. Build Windows artifact
 
@@ -41,7 +41,7 @@ $zip = Resolve-Path 'dist\Humanizer-Studio-Windows.zip'
 Get-FileHash $zip -Algorithm SHA256
 ```
 
-Expected version line `Humanizer Studio.exe 0.6.0`; zip contains `Humanizer Studio.exe`, `README.md`, `LICENSE`.
+Expected version line `Humanizer Studio.exe 0.6.1`; zip contains `Humanizer Studio.exe`, `README.md`, `LICENSE`.
 
 ## 4. Build macOS artifact
 
@@ -53,7 +53,7 @@ bash scripts/build_macos.sh
 UNIVERSAL=1 bash scripts/build_macos.sh
 ```
 
-Expected: `dist/Humanizer Studio.app` and `dist/Humanizer-Studio-macOS.zip`. Local Windows cannot produce or notarize a macOS bundle. CI workflow `desktop-release.yml` handles both on `desktop-v*` tags; local build requires macOS + Xcode command line tools.
+Expected: `dist/Humanizer Studio.app` and `dist/Humanizer-Studio-macOS.zip`. Local Windows cannot produce or notarize a macOS bundle. CI workflow `desktop-release.yml` builds both architectures on `desktop-v*` tags (macos-13 → `Humanizer-Studio-macOS-Intel.zip`, macos-14 → `Humanizer-Studio-macOS-AppleSilicon.zip`, each attached to the Release); local build requires macOS + Xcode command line tools. `UNIVERSAL=1` needs a universal2 Python.
 
 ## 5. Commit and push
 
@@ -72,10 +72,10 @@ The script reads the credential via `git credential fill`, uploads changed blobs
 
 ## 6. GitHub Release
 
-1. Create tag `desktop-v0.6.0` pointing at the remote SHA above.
-2. Title: `Humanizer Studio 0.6.0`.
+1. Create tag `desktop-v0.6.1` pointing at the remote SHA above.
+2. Title: `Humanizer Studio 0.6.1`.
 3. Body: use `marketing/launch-copy.md` section 1 verbatim.
-4. Attach `Humanizer-Studio-Windows.zip` and `Humanizer-Studio-macOS.zip`.
+4. Attach `Humanizer-Studio-Windows.zip`, `Humanizer-Studio-macOS-Intel.zip`, and `Humanizer-Studio-macOS-AppleSilicon.zip` (CI uploads these names).
 5. Attach SHA256 hashes as plain text in the body; generate with `Get-FileHash` (Windows) / `shasum -a 256` (macOS).
 
 ## 7. Pages
@@ -106,4 +106,4 @@ Fill `marketing/tracking.csv` every day at the same hour. Use `marketing/objecti
 | `git push` connection reset | HTTPS egress blocked | `push_desktop.ps1` API fallback |
 | Pages 404 | source not set to GitHub Actions | Manual Settings → Pages toggle |
 | macOS build "not open" | quarantine + unsigned bundle | `xattr -dr com.apple.quarantine "Humanizer Studio.app"`; approve in System Settings |
-| GUI frozen on load | work on UI thread | Already fixed: analysis/compile/OBS in threads; verify version 0.6.0 |
+| GUI frozen on load | work on UI thread | Already fixed: analysis/compile/OBS in threads; verify version 0.6.1 |

@@ -13,7 +13,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from humanizer.replay import compile_script, plan_thinking
+from humanizer.replay import compile_script, plan_thinking, save_script
 
 HERE = Path(__file__).resolve().parent
 TEXT = (
@@ -22,7 +22,7 @@ TEXT = (
 )
 
 
-def build_demo() -> dict:
+def build_script():
     plan = plan_thinking(TEXT, seed=7)
     thoughts = list(plan.thoughts)
     for index, thought in enumerate(thoughts):
@@ -30,7 +30,11 @@ def build_demo() -> dict:
             thoughts[index] = replace(thought, revise=True)
             break
     plan = replace(plan, thoughts=tuple(thoughts))
-    script = compile_script(TEXT, plan, seed=7, speed=1.0, with_obs=True)
+    return compile_script(TEXT, plan, seed=7, speed=1.0, with_obs=True)
+
+
+def build_demo() -> dict:
+    script = build_script()
 
     actions = []
     for action in script.actions:
@@ -68,9 +72,7 @@ def main() -> None:
     docs.mkdir(exist_ok=True)
     (docs / "index.html").write_text(html, encoding="utf-8")
 
-    (HERE / "demo-script.json").write_text(
-        json.dumps(demo, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    save_script(build_script(), HERE / "demo-script.json")
     print(
         f"built showcase/index.html and docs/index.html: "
         f"{len(demo['actions'])} actions, {demo['total'] / 1000:.1f}s timeline"

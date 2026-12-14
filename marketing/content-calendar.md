@@ -6,7 +6,7 @@
 
 | 日 | 主渠道 | 内容 | 素材 |
 | --- | --- | --- | --- |
-| D1 | GitHub Release | 0.6.0 桌面版发布，附 EXE/zip | `showcase/preview.gif`、指标对比 |
+| D1 | GitHub Release | 0.6.1 桌面版发布，附 EXE/zip | `showcase/preview.gif`、指标对比 |
 | D1 | X / Twitter | 5 条线程，发 `launch-copy.md` 的 X 模板 | GIF |
 | D2 | Product Hunt | 提交产品，首评同步发出 | tagline、桌面截图、GIF |
 | D3 | Hacker News | Show HN 帖，美东时间 8–10 点发 | 技术正文 |
@@ -45,7 +45,7 @@
 | --- | --- | --- | --- |
 | D22 | AlternativeTo / SaaSHub | 补目录页，统一 tagline 和关键词 | landing-copy.md |
 | D23 | X | 线程：常见误解——改写不是同义词替换 | 代码/链接保护示例 |
-| D24 | LinkedIn | 英文帖：65 tests in 0.38s 背后做了什么 | 测试截图 |
+| D24 | LinkedIn | 英文帖：98 tests in ~0.5s 背后做了什么 | 测试截图 |
 | D25 | B站 | 2 分钟短视频：桌面版双标签页实操 | 屏幕录制 |
 | D26 | r/opensource | 复盘帖：第一周的反馈与改动 | 数字对比 |
 | D27 | 知乎 | 复盘：推广一周的数据和结论 | 数据截图 |

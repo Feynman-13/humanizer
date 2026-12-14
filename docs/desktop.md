@@ -14,7 +14,7 @@
 | 系统 | 交付物 | 运行方式 |
 | --- | --- | --- |
 | Windows 10/11 | `Humanizer-Studio-Windows.zip` | 解压，运行 `Humanizer Studio.exe`；首次可能被 SmartScreen 拦，选「更多信息 → 仍要运行」 |
-| macOS 11+ | `Humanizer-Studio-macOS.zip` | 解压，把 `.app` 拖到「应用程序」，右键 → 打开；若被 Gatekeeper 拦，去「系统设置 → 隐私与安全性」点「仍要打开」 |
+| macOS 11+ | `Humanizer-Studio-macOS-Intel.zip`（Intel）/ `Humanizer-Studio-macOS-AppleSilicon.zip`（Apple Silicon） | 解压，把 `.app` 拖到「应用程序」，右键 → 打开；若被 Gatekeeper 拦，去「系统设置 → 隐私与安全性」点「仍要打开」 |
 
 macOS 首次使用回放功能时，系统可能请求**辅助功能（Accessibility）**和**自动化（Automation）**权限——前者用于发送按键，后者用于激活 Word 等目标窗口。旧系统路径为「系统偏好设置 → 安全性与隐私」。
 
@@ -32,7 +32,7 @@ humanizer-studio --text essay.txt --tab replay
 humanizer-studio --version
 ```
 
-快捷键：Windows/Linux 用 Ctrl，macOS 用 ⌘。`Ctrl/⌘+R` 改写，`Ctrl/⌘+O` 打开，`Ctrl/⌘+S` 保存，`Ctrl/⌘+Enter` 开始/停止回放。界面字体自动跟随系统（Windows 为 Segoe UI/Consolas，macOS 为 San Francisco/Menlo，Linux 为 DejaVu）。
+快捷键：Windows/Linux 用 Ctrl，macOS 用 ⌘。`Ctrl/⌘+R` 改写，`Ctrl/⌘+Enter` 开始/停止回放，`Ctrl/⌘+O` 打开，`Ctrl/⌘+S` 保存，`Ctrl/⌘+Q` 退出；复制输出只走 Edit 菜单，没有 `Ctrl/⌘+C` 快捷键（保留文本控件自身的复制行为）。界面字体自动跟随系统（Windows 为 Segoe UI/Consolas，macOS 为 San Francisco/Menlo，Linux 为 DejaVu）。
 
 ## 从源码打包
 
@@ -51,7 +51,7 @@ bash scripts/build_macos.sh
 UNIVERSAL=1 bash scripts/build_macos.sh  # 需要 universal2 Python，产出 Intel+Apple Silicon 通用包
 ```
 
-两个脚本都会先安装 `.[desktop]` 再调用 `packaging/humanizer.spec`。图标由 `python scripts/make_icons.py` 生成；重新生成图标后再打包即可。发布流程由 `.github/workflows/desktop-release.yml` 处理：推 `desktop-v*` 标签会自动构建两个平台并把 zip 附到 Release；也可在 Actions 页手动触发。
+两个脚本都会先安装 `.[desktop]` 再调用 `packaging/humanizer.spec`。图标由 `python scripts/make_icons.py` 生成；重新生成图标后再打包即可。发布流程由 `.github/workflows/desktop-release.yml` 处理：推 `desktop-v*` 标签会自动构建 Windows 与两个 macOS 架构（Intel 用 macos-13，Apple Silicon 用 macos-14，各自产出独立 zip）并把 zip 附到 Release；也可在 Actions 页手动触发。
 
 ## 已知边界
 

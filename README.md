@@ -96,7 +96,7 @@ python -m humanizer essay.txt --score
 # machine-readable report
 python -m humanizer essay.txt --json 2> report.json
 
-# unified diff instead of the rewritten text
+# unified diff on stderr; rewritten text still goes to stdout
 python -m humanizer essay.txt --diff
 
 # iterate until the risk score stops moving
@@ -113,11 +113,10 @@ python -m humanizer --batch drafts/ --out-dir rewritten/
 | `--candidates` | `5` | Rewrites generated per paragraph; best score wins |
 | `--target-burstiness` | `0.72` | How eagerly sentence lengths are varied |
 | `--no-colloquial` / `--no-opinions` / `--no-rhythm` / `--no-punctuation` | on | Disable individual transforms |
-| `--protect REGEX` | — | Extra span pattern to leave untouched (repeatable) |
 | `--llm` | off | Use an OpenAI-compatible backend instead of local rules |
 | `--model`, `--base-url` | provider default | Backend configuration |
 | `--score`, `--diff`, `--json` | off | Analysis / diff / structured report |
-| `--budget`, `--max-passes` | `0`, `1` | Iterative refinement with a score ceiling |
+| `--budget`, `--max-passes` | `None`, `3` | Iterative refinement with an optional score ceiling (no cap by default) |
 | `--batch`, `--out-dir` | — | Directory mode |
 | `-q, --quiet` | off | Suppress the stderr report |
 
@@ -129,7 +128,10 @@ from humanizer.detector import simulate_detectors
 
 text = open("essay.txt", encoding="utf-8").read()
 
-config = HumanizeConfig(intensity=0.85, seed=7, candidates=8)
+config = HumanizeConfig(
+    intensity=0.85, seed=7, candidates=8,
+    protected_patterns=[r"\bSKU-\d+\b", r"@\w+\b"],  # extra spans to leave untouched
+)
 result = humanize(text, config)
 
 print(result.text)                 # rewritten prose
@@ -146,7 +148,8 @@ only where a rule actually fired.
 ## How it works
 
 1. **Protect.** Fenced and inline code, Markdown links, HTML tags, URLs and
-   any `--protect` regexes are replaced with opaque placeholders.
+   any `HumanizeConfig.protected_patterns` regexes are replaced with opaque
+   placeholders (Python API only; there is no `--protect` CLI flag).
 2. **Segment.** Text is split on blank lines so headers, lists and paragraphs
    are rewritten independently.
 3. **Transform.** Four pure functions run in sequence:
@@ -308,7 +311,7 @@ humanizer/
   detector.py     simulated detector profiles
   llm.py          optional OpenAI-compatible backend
   cli.py          argument parsing, reports, batch mode
-tests/            61 unittest cases
+tests/            98 unittest cases
 examples/         sample input and recorded before/after output
 ```
 
@@ -316,7 +319,7 @@ examples/         sample input and recorded before/after output
 
 ```bash
 python -m unittest discover -s tests -v
-# 65 tests, ~0.4 s, no network, no API key
+# 98 tests, ~0.5 s, no network, no API key
 ```
 
 ## License

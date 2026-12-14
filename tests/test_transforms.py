@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 
 from humanizer.transforms import (
+    _split_sentences,
     contract,
     inject_voice,
     replace_ai_phrases,
@@ -16,6 +17,11 @@ from humanizer.transforms import (
 def always() -> SimpleNamespace:
     """RNG stub: always take the branch, always pick the first option."""
     return SimpleNamespace(random=lambda: 0.0, choice=lambda seq: seq[0])
+
+
+def never() -> SimpleNamespace:
+    """RNG stub: never take a branch, so transforms only reshape structure."""
+    return SimpleNamespace(random=lambda: 2.0, choice=lambda seq: seq[0])
 
 
 class TestLexicalTransforms(unittest.TestCase):
@@ -63,6 +69,24 @@ class TestRhythmTransforms(unittest.TestCase):
         self.assertEqual(out, text)
         self.assertEqual(count, 0)
 
+    def test_zero_eagerness_is_a_noop(self) -> None:
+        text = "First sentence here.  Second sentence here."
+        out, count = shape_rhythm(text, always(), 0.0, 1.0)
+        self.assertEqual((out, count), (text, 0))
+
+    def test_inter_sentence_whitespace_is_preserved(self) -> None:
+        text = "First sentence here.  Second sentence here.\nThird sentence here."
+        out, count = shape_rhythm(text, never(), 1.0, 1.0)
+        self.assertEqual((out, count), (text, 0))
+
+    def test_abbreviation_fragments_merge_into_next(self) -> None:
+        text = "Dr. Smith met Mr. Jones at St. Mary's. It went well."
+        sentences, separators = _split_sentences(text)
+        self.assertEqual(len(sentences), 2)
+        self.assertIn("Dr. Smith met Mr. Jones at St. Mary's.", sentences)
+        self.assertIn("It went well.", sentences)
+        self.assertEqual("".join(s + sep for s, sep in zip(sentences, separators)), text)
+
 
 class TestStyleTransforms(unittest.TestCase):
     def test_voice_can_be_disabled(self) -> None:
@@ -83,6 +107,43 @@ class TestStyleTransforms(unittest.TestCase):
         out, count = inject_voice(text, always(), 1.0, opinions=True)
         self.assertGreater(count, 0)
         self.assertIn("My take on it:", out)
+
+    def test_marker_lowercases_body_first_char(self) -> None:
+        text = (
+            "This is a fairly long sentence about a complicated and interesting "
+            "subject that deserves a careful look, because the details turn out "
+            "to matter far more than anyone expected when the project started."
+        )
+        rng = SimpleNamespace(
+            random=lambda: 0.0,
+            choice=lambda seq: "I'd argue" if "I'd argue" in seq else seq[0],
+        )
+        out, count = inject_voice(text, rng, 1.0, opinions=True)
+        self.assertGreater(count, 0)
+        self.assertIn("I'd argue this is", out)
+        self.assertNotIn("I'd argue This is", out)
+
+    def test_hedge_count_reflects_actual_substitution(self) -> None:
+        base = (
+            "This is a long sentence with several ordinary words that go on "
+            "describing a subject in a plain and unremarkable way for a while."
+        )
+        with_very = base.replace("ordinary", "very ordinary")
+        out, with_count = inject_voice(with_very, always(), 1.0, opinions=True)
+        _, without_count = inject_voice(base, always(), 1.0, opinions=True)
+        self.assertIn("pretty much", out)
+        self.assertNotIn("very", out)
+        self.assertEqual(with_count - without_count, 1)
+
+    def test_voice_keeps_abbreviations_intact(self) -> None:
+        text = (
+            "Dr. Smith reviewed the file. Mr. Jones approved it after a long "
+            "and careful discussion of all the relevant details."
+        )
+        out, count = inject_voice(text, always(), 1.0, opinions=True)
+        self.assertGreater(count, 0)
+        self.assertIn("Dr. Smith", out)
+        self.assertIn("Mr. Jones", out)
 
     def test_punctuation_varies(self) -> None:
         text = "First sentence ends here. Second sentence ends there. Third one stays."

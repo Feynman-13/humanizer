@@ -60,7 +60,7 @@ def main() -> None:
         draw.text((x + 22, 372), value, font=font(28, bold=True), fill=TEXT)
         x += 344
 
-    draw.text((80, 470), "Zero dependencies   /   No API key    /    65 tests in 0.38s", font=font(26), fill=MUTED)
+    draw.text((80, 470), "Zero dependencies   /   No API key    /    98 tests in ~0.5s", font=font(26), fill=MUTED)
     draw.text((80, 522), "github.com/Feynman-13/humanizer", font=font(26, bold=True), fill=ACCENT)
 
     draw.rounded_rectangle((80, 576, 1120, 588), radius=6, fill=(38, 50, 70, 255))

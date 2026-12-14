@@ -24,7 +24,7 @@
 > - deterministic replay script with editable thought-unit hesitation
 > - Windows EXE and macOS app bundle
 >
-> 65 tests in 0.38s. Demo GIF (19.7s): https://raw.githubusercontent.com/Feynman-13/humanizer/main/showcase/preview.gif
+> 98 tests in ~0.5s. Demo GIF (~7.6s playback; 19.7s is the source replay timeline): https://raw.githubusercontent.com/Feynman-13/humanizer/main/showcase/preview.gif
 > Repo: https://github.com/Feynman-13/humanizer
 >
 > If you cover writing tools or dev utilities, would a short test drive be useful?
@@ -37,7 +37,7 @@
 
 > 我做了一个本地运行、零依赖的英文改写工具，附带一个能把成稿按真实击键节奏打进 Word 的回放器。
 >
-> 几个适合做内容的点：改写前后四项指标对比、19.7 秒带退格和停顿的演示 GIF、OBS 自动录制、Windows/macOS 桌面版。
+> 几个适合做内容的点：改写前后四项指标对比、约 7.6 秒带退格和停顿的演示 GIF（对应的回放脚本时间线为 19.7 秒）、OBS 自动录制、Windows/macOS 桌面版。
 >
 > 仓库：https://github.com/Feynman-13/humanizer
 > 演示 GIF：https://raw.githubusercontent.com/Feynman-13/humanizer/main/showcase/preview.gif

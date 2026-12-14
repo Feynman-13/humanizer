@@ -127,6 +127,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.write(driver.format_timeline(replay) + "\n")
         return 0
 
+    needs_clipboard = any(
+        len(stroke.key) == 1 and ord(stroke.key) >= 128
+        for action in replay.actions
+        for stroke in action.strokes
+    )
+    if needs_clipboard:
+        try:
+            import pyperclip  # noqa: F401  # preflight before any OBS/key action
+        except ImportError:
+            print(
+                "error: non-ASCII text needs pyperclip; pip install pyperclip",
+                file=sys.stderr,
+            )
+            return 2
+
     obs: ObsController | None = None
     if args.obs:
         try:

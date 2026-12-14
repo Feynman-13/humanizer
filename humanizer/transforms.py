@@ -22,10 +22,40 @@ from .patterns import (
     match_case,
 )
 
-# Sentence boundary that keeps the terminator attached to its sentence.
-_SENT_RE = re.compile(r"(?<=[.!?。！？])\s+(?=[\"'“‘(]?[A-Za-z\u4e00-\u9fff])")
+# Sentence boundary that keeps the terminator attached to its sentence. The
+# whitespace is captured so transforms can restore the original inter-sentence
+# spacing instead of flattening everything to a single space.
+_SENT_RE = re.compile(r"((?<=[.!?。！？])\s+(?=[\"'“‘(]?[A-Za-z\u4e00-\u9fff]))")
 _COMMA_RE = re.compile(r",(?=\s)")
 _END_PUNCT = ".!?。！？"
+
+# A trailing dot on one of these is an abbreviation, not a sentence boundary.
+_ABBREV_TAIL_RE = re.compile(
+    r"\b(?:Dr|Mr|Mrs|Ms|St|Prof|vs|etc|e\.g|i\.e|Fig|No|Jr|Sr)\.$",
+    re.IGNORECASE,
+)
+
+
+def _split_sentences(text: str) -> tuple[list[str], list[str]]:
+    """Return (sentences, separators) with original spacing preserved.
+
+    ``separators[i]`` is the whitespace that followed ``sentence[i]``; the last
+    entry holds trailing whitespace (usually empty). Fragments ending in a
+    known abbreviation are folded into the fragment after them, so "Dr. Smith"
+    is never split into two sentences.
+    """
+    parts = _SENT_RE.split(text)  # fragment, separator, fragment, ..., fragment
+    fragments = parts[0::2]
+    separators = parts[1::2] + [""]
+    i = 0
+    while i < len(fragments) - 1:
+        if _ABBREV_TAIL_RE.search(fragments[i].rstrip()):
+            fragments[i] = fragments[i] + separators[i] + fragments[i + 1]
+            del fragments[i + 1]
+            del separators[i]
+        else:
+            i += 1
+    return [f.strip() for f in fragments], separators
 
 # Inserting an interjection next to a conjunction doubles the connector and
 # reads worse than the original ("..., and yeah, and it is ..."). Checking the
@@ -170,50 +200,59 @@ def shape_rhythm(
     split and merge, but the process is deliberately stochastic -- a perfectly
     regular "short, short, long" pattern would itself be a tell.
     """
-    sentences = [s.strip() for s in _SENT_RE.split(text) if s.strip()]
+    eagerness = max(0.0, min(1.0, probability * (0.6 + 0.6 * target_burstiness)))
+    if eagerness <= 0:
+        return text, 0
+
+    sentences, separators = _split_sentences(text)
     if not sentences:
         return text, 0
 
-    eagerness = max(0.0, min(1.0, probability * (0.6 + 0.6 * target_burstiness)))
     count = 0
-    result: list[str] = []
+    # Each unit is (sentence, whitespace following it). Keeping the separator
+    # attached means untouched sentences keep their original inter-sentence
+    # spacing; only newly split boundaries introduce a plain space.
+    units: list[tuple[str, str]] = list(zip(sentences, separators))
 
     i = 0
-    while i < len(sentences):
-        current = sentences[i]
+    while i < len(units):
+        current, current_sep = units[i]
         n_words = len(words(current))
 
         # Long sentences get cut at a comma.
         if n_words >= 22 and _should(rng, eagerness):
             pieces = _split_long_sentence(current, rng, threshold=18)
             if len(pieces) > 1:
-                result.extend(pieces)
+                units[i : i + 1] = [(p, " ") for p in pieces[:-1]] + [
+                    (pieces[-1], current_sep)
+                ]
                 count += 1
-                i += 1
+                i += len(pieces)
                 continue
 
         # Short sentences get welded to their neighbour.
         if (
             n_words <= 8
-            and i + 1 < len(sentences)
-            and len(words(sentences[i + 1])) <= 14
+            and i + 1 < len(units)
+            and len(words(units[i + 1][0])) <= 14
             and _should(rng, eagerness * 0.8)
         ):
-            result.extend(_merge_pair(current, sentences[i + 1], rng))
+            merged = _merge_pair(current, units[i + 1][0], rng)
+            units[i : i + 2] = [(merged[0], units[i + 1][1])]
             count += 1
-            i += 2
+            i += 1
             continue
 
-        result.append(current)
         i += 1
 
     # Interjections land in one or two sentences, never all of them.
-    for idx in range(len(result)):
-        if len(words(result[idx])) >= 10 and _should(rng, eagerness * 0.28):
-            result[idx] = _inject_filler(result[idx], rng)
+    for idx in range(len(units)):
+        sentence, sep = units[idx]
+        if len(words(sentence)) >= 10 and _should(rng, eagerness * 0.28):
+            units[idx] = (_inject_filler(sentence, rng), sep)
             count += 1
 
-    return " ".join(result), count
+    return "".join(s + sep for s, sep in units), count
 
 
 def inject_voice(
@@ -235,12 +274,16 @@ def inject_voice(
         and not _LEAD_MARKER_RE.match(text)
     ):
         marker = rng.choice(OPINION_MARKERS)
-        opener = text[:1].upper() + text[1:] if marker.endswith(":") else text
+        # Lowercase the body unconditionally so "I'd argue This is" becomes
+        # "I'd argue this is". A colon marker still takes a capital after it.
+        opener = _lower_first(text)
+        if marker.endswith(":"):
+            opener = opener[:1].upper() + opener[1:]
         text = f"{marker} {opener}"
         count += 1
 
     if _should(rng, probability * 0.22):
-        sentences = [s.strip() for s in _SENT_RE.split(text) if s.strip()]
+        sentences, separators = _split_sentences(text)
         if len(sentences) >= 2 and not _CLOSING_MARKER_RE.search(sentences[-1]):
             closing = rng.choice(
                 (
@@ -250,14 +293,14 @@ def inject_voice(
                 )
             )
             sentences[-1] = sentences[-1].rstrip(_END_PUNCT) + ". " + closing
-            text = " ".join(sentences)
+            text = "".join(s + sep for s, sep in zip(sentences, separators))
             count += 1
 
     # A single hedge in a long paragraph breaks the tone without muddying it.
     if _should(rng, probability * 0.20) and len(words(text)) > 20:
         candidate = rng.choice(HEDGES)
-        text = re.sub(r"\bvery\b", candidate, text, count=1)
-        count += 1
+        text, substituted = re.subn(r"\bvery\b", candidate, text, count=1)
+        count += substituted
 
     return text, count
 
